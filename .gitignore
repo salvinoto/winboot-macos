@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcarchive/
+*.app/
+*.dSYM/
+*.iso
+*.dmg
+*.sparseimage
+*.p12
+*.p8
+*.provisionprofile
+.env
+.env.*

@@ -1,0 +1,486 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04D94322CFE2AF0A5DE7B36D /* Drive.png in Resources */ = {isa = PBXBuildFile; fileRef = 9F5FD94381BBB821DFA12BAC /* Drive.png */; };
+		0D79670FD9188276E0F7CAC8 /* GPLv3.txt in Resources */ = {isa = PBXBuildFile; fileRef = A0E4307F5971ED16E05D192A /* GPLv3.txt */; };
+		0E762EBBD4E55709D0A1ACC4 /* Wizard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FB1E3CD9DD74855C506A2C /* Wizard.swift */; };
+		1809F95255DCEA1DD4747122 /* Microsoft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F404F4800E9C310EC26C40 /* Microsoft.swift */; };
+		1A89C3658CD8D7CF6F07E3BC /* WizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624E8AFFD9E9719E5F05678F /* WizardView.swift */; };
+		24AE915953717CC2DA6809A5 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B0658D886E2DF41925FF352B /* AppIcon.icon */; };
+		28C3BA5246B91B5638387885 /* Transfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D68FD2D196DB751A28C0B3C0 /* Transfer.swift */; };
+		447888961E1D5271952A8B11 /* wimlib-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = E3397E47AE9321BBC26A8BDB /* wimlib-license.txt */; };
+		66D6662B37A9FA3ADC2F1FEF /* SystemTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C3AD66DEBA7498EC4F31DB2 /* SystemTool.swift */; };
+		7FB31E6AD90F6B7004AA2141 /* Options.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15B9857FB2F0AE39F9768761 /* Options.swift */; };
+		815DD7892914D0062D49A4D2 /* wimlib-1.14.5.tar.gz in Resources */ = {isa = PBXBuildFile; fileRef = E7E6B0D5C7D84F0510D3EF35 /* wimlib-1.14.5.tar.gz */; };
+		8B1C7286C5504E0DFB7CBC6E /* WinBootApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F94B0FC92CD7F5CD7C32CE5 /* WinBootApp.swift */; };
+		9CED3BC3EE8AA65285F8468E /* Installer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAEFD507F3DE3447B4122ACB /* Installer.swift */; };
+		A1383E3F1B3A0FB981175649 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 76BE19F08CC4862D377C06C3 /* Cocoa.framework */; };
+		B35AF6D44E89F5C5EA598AE4 /* Artwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BEF21665C822666D6266941 /* Artwork.swift */; };
+		B67EDF1A435B485EDB247AC2 /* USBDrive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F503242201888BB3264AFED4 /* USBDrive.swift */; };
+		BE787D632AFB418E71C747EF /* InstallJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6BE7EE91AFA131C56D1893 /* InstallJob.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		07FB1E3CD9DD74855C506A2C /* Wizard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Wizard.swift; sourceTree = "<group>"; };
+		15B9857FB2F0AE39F9768761 /* Options.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Options.swift; sourceTree = "<group>"; };
+		1A6BE7EE91AFA131C56D1893 /* InstallJob.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InstallJob.swift; sourceTree = "<group>"; };
+		2C3AD66DEBA7498EC4F31DB2 /* SystemTool.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemTool.swift; sourceTree = "<group>"; };
+		317884C66D8EDA3E393B5D26 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
+		3BEF21665C822666D6266941 /* Artwork.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Artwork.swift; sourceTree = "<group>"; };
+		4F94B0FC92CD7F5CD7C32CE5 /* WinBootApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WinBootApp.swift; sourceTree = "<group>"; };
+		624E8AFFD9E9719E5F05678F /* WizardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WizardView.swift; sourceTree = "<group>"; };
+		650678940A79ED1CDA9A6E68 /* WinBoot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WinBoot.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		76BE19F08CC4862D377C06C3 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		880F7C2A6FB17D09687E50FA /* Artwork.md */ = {isa = PBXFileReference; includeInIndex = 1; path = Artwork.md; sourceTree = "<group>"; };
+		9F5FD94381BBB821DFA12BAC /* Drive.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; name = Drive.png; path = AppIcon.icon/Assets/Drive.png; sourceTree = "<group>"; };
+		A0E4307F5971ED16E05D192A /* GPLv3.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = GPLv3.txt; sourceTree = "<group>"; };
+		AAEFD507F3DE3447B4122ACB /* Installer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Installer.swift; sourceTree = "<group>"; };
+		B0658D886E2DF41925FF352B /* AppIcon.icon */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		C3ADC0BEC808343B2D85EACD /* build-wimlib.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = "build-wimlib.sh"; sourceTree = "<group>"; };
+		CD9181DD8662BEABE2113A21 /* Checks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Checks.swift; sourceTree = "<group>"; };
+		D5F404F4800E9C310EC26C40 /* Microsoft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Microsoft.swift; sourceTree = "<group>"; };
+		D68FD2D196DB751A28C0B3C0 /* Transfer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
+		E3397E47AE9321BBC26A8BDB /* wimlib-license.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "wimlib-license.txt"; sourceTree = "<group>"; };
+		E7E6B0D5C7D84F0510D3EF35 /* wimlib-1.14.5.tar.gz */ = {isa = PBXFileReference; includeInIndex = 1; path = "wimlib-1.14.5.tar.gz"; sourceTree = "<group>"; };
+		E94D0B00D8E368D689B719BB /* check.sh */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.script.sh; path = check.sh; sourceTree = "<group>"; };
+		F503242201888BB3264AFED4 /* USBDrive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = USBDrive.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		34A44C6044F2AD3A67CAB43F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1383E3F1B3A0FB981175649 /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1D4DC4C4DC31F03CEA5B321B /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				CD9181DD8662BEABE2113A21 /* Checks.swift */,
+			);
+			name = Tests;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		39AE96462A8861A5DBBFC9AB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				53C111F2959418605B782A5E /* OS X */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		39E44AE2DDDEB933D1E7D43C /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				3BEF21665C822666D6266941 /* Artwork.swift */,
+				15B9857FB2F0AE39F9768761 /* Options.swift */,
+				624E8AFFD9E9719E5F05678F /* WizardView.swift */,
+			);
+			name = Views;
+			path = Views;
+			sourceTree = "<group>";
+		};
+		53C111F2959418605B782A5E /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				76BE19F08CC4862D377C06C3 /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+		8059545DD97C6FEF0CB1F6EE /* WinBoot */ = {
+			isa = PBXGroup;
+			children = (
+				4F94B0FC92CD7F5CD7C32CE5 /* WinBootApp.swift */,
+				07FB1E3CD9DD74855C506A2C /* Wizard.swift */,
+				C9DFC2A2FBB201C0CC978723 /* Core */,
+				39E44AE2DDDEB933D1E7D43C /* Views */,
+				BDC9628DA667EFAF46E1DA84 /* Resources */,
+			);
+			name = WinBoot;
+			path = WinBoot;
+			sourceTree = "<group>";
+		};
+		82EECBFF6F878B27ABFF160C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				650678940A79ED1CDA9A6E68 /* WinBoot.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8EC2593AFD3A6D98A43E746D /* Scripts */ = {
+			isa = PBXGroup;
+			children = (
+				E94D0B00D8E368D689B719BB /* check.sh */,
+				C3ADC0BEC808343B2D85EACD /* build-wimlib.sh */,
+			);
+			name = Scripts;
+			path = Scripts;
+			sourceTree = "<group>";
+		};
+		959D088F9C0EA8BE3B98B790 = {
+			isa = PBXGroup;
+			children = (
+				82EECBFF6F878B27ABFF160C /* Products */,
+				39AE96462A8861A5DBBFC9AB /* Frameworks */,
+				8059545DD97C6FEF0CB1F6EE /* WinBoot */,
+				E79E725E56D4E8E44C6D16B1 /* Vendor */,
+				8EC2593AFD3A6D98A43E746D /* Scripts */,
+				1D4DC4C4DC31F03CEA5B321B /* Tests */,
+				317884C66D8EDA3E393B5D26 /* README.md */,
+			);
+			sourceTree = "<group>";
+		};
+		BDC9628DA667EFAF46E1DA84 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B0658D886E2DF41925FF352B /* AppIcon.icon */,
+				9F5FD94381BBB821DFA12BAC /* Drive.png */,
+				880F7C2A6FB17D09687E50FA /* Artwork.md */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		C9DFC2A2FBB201C0CC978723 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				1A6BE7EE91AFA131C56D1893 /* InstallJob.swift */,
+				AAEFD507F3DE3447B4122ACB /* Installer.swift */,
+				D5F404F4800E9C310EC26C40 /* Microsoft.swift */,
+				2C3AD66DEBA7498EC4F31DB2 /* SystemTool.swift */,
+				D68FD2D196DB751A28C0B3C0 /* Transfer.swift */,
+				F503242201888BB3264AFED4 /* USBDrive.swift */,
+			);
+			name = Core;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		E79E725E56D4E8E44C6D16B1 /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				E7E6B0D5C7D84F0510D3EF35 /* wimlib-1.14.5.tar.gz */,
+				E3397E47AE9321BBC26A8BDB /* wimlib-license.txt */,
+				A0E4307F5971ED16E05D192A /* GPLv3.txt */,
+			);
+			name = Vendor;
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C8DB2C543F7EF02AB173AC97 /* WinBoot */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FECB28E4064D058397D6ADE7 /* Build configuration list for PBXNativeTarget "WinBoot" */;
+			buildPhases = (
+				04ED553543C2113E9647F567 /* Sources */,
+				34A44C6044F2AD3A67CAB43F /* Frameworks */,
+				37F57058B79E1F094071E0CF /* Resources */,
+				DE7C0A88A1B746717F614323 /* Build bundled wimlib tool */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WinBoot;
+			productName = WinBoot;
+			productReference = 650678940A79ED1CDA9A6E68 /* WinBoot.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1F000B29540008A13E47CCA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = CCE58404D06D246AABD19747 /* Build configuration list for PBXProject "WinBoot" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 959D088F9C0EA8BE3B98B790;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 82EECBFF6F878B27ABFF160C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C8DB2C543F7EF02AB173AC97 /* WinBoot */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		37F57058B79E1F094071E0CF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24AE915953717CC2DA6809A5 /* AppIcon.icon in Resources */,
+				04D94322CFE2AF0A5DE7B36D /* Drive.png in Resources */,
+				815DD7892914D0062D49A4D2 /* wimlib-1.14.5.tar.gz in Resources */,
+				447888961E1D5271952A8B11 /* wimlib-license.txt in Resources */,
+				0D79670FD9188276E0F7CAC8 /* GPLv3.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		DE7C0A88A1B746717F614323 /* Build bundled wimlib tool */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Vendor/wimlib-1.14.5.tar.gz",
+				"$(SRCROOT)/Scripts/build-wimlib.sh",
+			);
+			name = "Build bundled wimlib tool";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/wimlib-imagex",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/build-wimlib.sh.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n/bin/bash \"$SRCROOT/Scripts/build-wimlib.sh\"\n/bin/cp \"$SRCROOT/Scripts/build-wimlib.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/build-wimlib.sh.txt\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		04ED553543C2113E9647F567 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B1C7286C5504E0DFB7CBC6E /* WinBootApp.swift in Sources */,
+				0E762EBBD4E55709D0A1ACC4 /* Wizard.swift in Sources */,
+				BE787D632AFB418E71C747EF /* InstallJob.swift in Sources */,
+				9CED3BC3EE8AA65285F8468E /* Installer.swift in Sources */,
+				1809F95255DCEA1DD4747122 /* Microsoft.swift in Sources */,
+				66D6662B37A9FA3ADC2F1FEF /* SystemTool.swift in Sources */,
+				28C3BA5246B91B5638387885 /* Transfer.swift in Sources */,
+				B67EDF1A435B485EDB247AC2 /* USBDrive.swift in Sources */,
+				B35AF6D44E89F5C5EA598AE4 /* Artwork.swift in Sources */,
+				7FB31E6AD90F6B7004AA2141 /* Options.swift in Sources */,
+				1A89C3658CD8D7CF6F07E3BC /* WizardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		50B0803DAAC35151ABA5F495 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		553FA4DB791C394628125F06 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B5C0F597EAB25DD97EDE442B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = WinBoot;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		D3F973C7E1789C14D18769FD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = WinBoot;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CCE58404D06D246AABD19747 /* Build configuration list for PBXProject "WinBoot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				553FA4DB791C394628125F06 /* Debug */,
+				50B0803DAAC35151ABA5F495 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FECB28E4064D058397D6ADE7 /* Build configuration list for PBXNativeTarget "WinBoot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B5C0F597EAB25DD97EDE442B /* Release */,
+				D3F973C7E1789C14D18769FD /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A1F000B29540008A13E47CCA /* Project object */;
+}

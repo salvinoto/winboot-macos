@@ -1,0 +1,18 @@
+{
+  "fill" : { "automatic-gradient" : "extended-srgb:0.84000,0.92500,1.00000,1.00000" },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "Drive.png",
+          "name" : "USB drive",
+          "position" : { "scale" : 0.69, "translation-in-points" : [0, 0] }
+        }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.45 },
+      "specular" : false
+    }
+  ],
+  "supported-platforms" : { "squares" : ["macOS"] }
+}
