@@ -12,7 +12,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Docs/WinBoot-dark.png">
-    <img src="Docs/WinBoot-light.png" width="546" alt="WinBoot setup with Windows 11 from Microsoft, language and PC processor choices, and the optional local account switch">
+    <img src="Docs/WinBoot-light.png" width="546" alt="WinBoot setup with “Do not include drivers with Windows Updates” on and “Prefer a local account” off">
   </picture>
 </p>
 
@@ -35,6 +35,8 @@ You’ll need a **16 GB or larger USB flash drive** and about **20 GB of free sp
 4. **Start your PC from the USB.** Connect the drive, open the PC’s boot menu during startup and choose the **UEFI** USB entry. Follow Windows Setup.
 
 **Want a local account?** Turn on **Prefer a local account** on the first screen and keep the PC offline until you’ve created your account. Some Windows versions still require Microsoft sign-in. WinBoot saves no passwords on the USB.
+
+**Prefer to install drivers yourself?** Turn on **Do not include drivers with Windows Updates** on the first screen. It’s off by default and works with either account choice. On [supported editions](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#excludewudriversinqualityupdate) such as Windows 11 Pro, Windows Update skips driver packages in routine quality updates. Windows Home may ignore this policy. Windows Setup, feature upgrades and [some security or critical updates](https://learn.microsoft.com/en-us/windows/deployment/update/waas-configure-wufb#exclude-drivers-from-quality-updates) can still install drivers.
 
 ## Common questions
 
@@ -62,13 +64,19 @@ Check the [Windows 11 requirements](https://www.microsoft.com/en-us/windows/wind
 ## Technical details
 
 <details>
-<summary>Downloads, verification and local accounts</summary>
+<summary>Downloads, verification and Windows Setup options</summary>
 
 - To verify the app download, run `shasum -a 256 ~/Downloads/WinBoot.dmg` and compare the result with the checksum on the [release page](https://github.com/salvinoto/winboot-macos/releases/latest).
 - The SwiftUI wizard uses WebKit to request a temporary ISO link from Microsoft. WinBoot checks the download against Microsoft’s SHA-256 digest. For a local ISO, it checks the installer structure only. Choose a file you trust.
 - WinBoot mounts the ISO read-only and checks the UEFI loader and setup files. It [splits large Windows images](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/install-windows-from-a-usb-flash-drive?view=windows-11) for FAT32. Converting large ESD files can require additional space.
 - Before formatting, WinBoot rechecks the drive’s identity. It creates one MBR/FAT32 volume named `WIN11`, copies the files, verifies them with SHA-256 and requests ejection.
-- The optional [Autounattend.xml](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11) asks Windows Setup to hide the [online account](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hideonlineaccountscreens) and [network](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hidewirelesssetupinoobe) screens during a clean installation. WinBoot stops before erasing if a custom ISO has conflicting setup files.
+- If you enable either setup option, WinBoot adds one [Autounattend.xml](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11) to the USB root. If the ISO already has conflicting setup instructions, WinBoot stops before erasing the drive. Leave both switches off to keep the ISO’s own instructions.
+- **Prefer a local account** asks Windows Setup to hide the [online account](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hideonlineaccountscreens) and [network](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hidewirelesssetupinoobe) screens during a clean installation.
+- **Do not include drivers with Windows Updates** sets the machine-wide policy during the [specialize pass](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-deployment-runsynchronous), before first sign-in. To check the value after installing Windows, run the following command in Windows Terminal. Look for `REG_DWORD` and `0x1`.
+
+```cmd
+reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v ExcludeWUDriversInQualityUpdate
+```
 
 </details>
 
@@ -85,7 +93,7 @@ xcodebuild -project WinBoot.xcodeproj -scheme WinBoot -configuration Release \
 open .build/Xcode/Build/Products/Release/WinBoot.app
 ```
 
-The default checks simulate downloads, test drive selection and local account settings, and split a small WIM. The optional checks attach temporary UDF and FAT32 images and request Microsoft ISO links and headers. They never format a physical drive. Booting a physical PC remains unverified.
+The default checks simulate downloads, test drive selection, verify all combinations of the account and driver options on x64 and Arm64, and split a small WIM. The optional checks attach temporary UDF and FAT32 images and request Microsoft ISO links and headers. They never format a physical drive. Booting a physical PC remains unverified.
 
 ```sh
 Scripts/check.sh

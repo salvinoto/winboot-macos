@@ -97,28 +97,43 @@ struct Checks {
         print("PASS  Download, progress and rejection of a mismatched SHA-256")
     }
 
-    static func validateAnswer(_ file: URL, processor: String) throws {
+    static func validateAnswer(_ file: URL, processor: String, setup: SetupOptions) throws {
         let document = try XMLDocument(contentsOf: file, options: [.nodeLoadExternalEntitiesNever])
         guard let root = document.rootElement(), root.name == "unattend",
               root.uri == "urn:schemas-microsoft-com:unattend" else {
             throw WinBootError("Invalid Windows answer file")
         }
+        var passes = [("windowsPE", "Microsoft-Windows-Setup")]
+        var expected = ["UseConfigurationSet": ("component", "false")]
+        if setup.excludeWindowsUpdateDrivers {
+            passes.append(("specialize", "Microsoft-Windows-Deployment"))
+            expected["Order"] = ("RunSynchronousCommand", "1")
+            expected["Path"] = ("RunSynchronousCommand", #"%SystemRoot%\System32\reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f"#)
+        }
+        if setup.preferLocalAccount {
+            passes.append(("oobeSystem", "Microsoft-Windows-Shell-Setup"))
+            expected["HideOnlineAccountScreens"] = ("OOBE", "true")
+            expected["HideWirelessSetupInOOBE"] = ("OOBE", "true")
+        }
         let components = try root.nodes(forXPath: "./*[local-name()='settings']/*[local-name()='component']") as? [XMLElement] ?? []
-        try check(components.count == 2, "Unexpected number of setup components")
-        for (element, pass, name) in [(components[0], "windowsPE", "Microsoft-Windows-Setup"),
-                                      (components[1], "oobeSystem", "Microsoft-Windows-Shell-Setup")] {
+        try check(components.count == passes.count, "Unexpected number of setup components")
+        for (element, (pass, name)) in zip(components, passes) {
             try check((element.parent as? XMLElement)?.attribute(forName: "pass")?.stringValue == pass &&
                       element.attribute(forName: "name")?.stringValue == name &&
                       element.attribute(forName: "processorArchitecture")?.stringValue == processor,
                       "Wrong Windows pass, component or architecture")
+            if pass == "specialize" {
+                let actions = try element.nodes(forXPath: "./*[local-name()='RunSynchronous']/*[local-name()='RunSynchronousCommand']/@*[local-name()='action']")
+                try check(actions.count == 1 && actions[0].uri == "http://schemas.microsoft.com/WMIConfig/2002/State" &&
+                          actions[0].stringValue == "add", "Missing Windows Setup command action")
+            }
         }
         let leaves = try root.nodes(forXPath: ".//*[not(*)]")
-        let expected = ["UseConfigurationSet": "false", "HideOnlineAccountScreens": "true", "HideWirelessSetupInOOBE": "true"]
         try check(leaves.count == expected.count && Set(leaves.compactMap(\.name)) == Set(expected.keys),
-                  "The answer file should only configure interactive local setup")
+                  "The answer file must contain only the requested settings")
         for leaf in leaves {
-            let parent = leaf.name == "UseConfigurationSet" ? "component" : "OOBE"
-            try check(leaf.parent?.name == parent && leaf.stringValue == expected[leaf.name ?? ""], "Unexpected answer value")
+            let setting = expected[leaf.name ?? ""]
+            try check(leaf.parent?.name == setting?.0 && leaf.stringValue == setting?.1, "Unexpected answer value")
         }
     }
 
@@ -137,9 +152,9 @@ struct Checks {
                                    "Test", "--compress=none", "--check"])
         try Data("test boot image".utf8).write(to: source.appending(path: "sources/boot.wim"))
         try Data("test setup".utf8).write(to: source.appending(path: "setup.exe"))
-        func inspect(_ arch: Architecture, local: Bool = false, limit: Int64 = Installer.fatLimit) throws -> Installer {
+        func inspect(_ arch: Architecture, setup: SetupOptions = SetupOptions(), limit: Int64 = Installer.fatLimit) throws -> Installer {
             try Installer.inspect(at: source, scratch: parts, helper: helper, expected: arch,
-                                  preferLocalAccount: local, maxFileSize: limit, report: { _ in })
+                                  setup: setup, maxFileSize: limit, report: { _ in })
         }
         try mustFail("Missing loader accepted") { _ = try inspect(.x64) }
         try Data("test loader".utf8).write(to: source.appending(path: "efi/boot/bootx64.efi"))
@@ -148,38 +163,51 @@ struct Checks {
         try fm.createSymbolicLink(at: link, withDestinationURL: data)
         try mustFail("Symbolic link accepted") { _ = try inspect(.x64) }
         try fm.removeItem(at: link)
-        let standard = try inspect(.x64)
-        try check(!standard.files.contains { $0.relativePath.lowercased() == "autounattend.xml" },
-                  "Default settings added an answer file")
+        let local = SetupOptions(preferLocalAccount: true)
+        let drivers = SetupOptions(excludeWindowsUpdateDrivers: true)
+        let both = SetupOptions(preferLocalAccount: true, excludeWindowsUpdateDrivers: true)
+        let options = [local, drivers, both]
+        try check(SetupOptions() == SetupOptions(preferLocalAccount: false, excludeWindowsUpdateDrivers: false),
+                  "Setup changes must be opt-in")
         let existing = source.appending(path: "AUTOUNATTEND.XML")
         let custom = Data("Custom setup".utf8)
         try custom.write(to: existing)
-        try mustFail("Replaced a custom answer file") { _ = try inspect(.x64, local: true) }
+        for setup in options {
+            try mustFail("Replaced a custom answer file") { _ = try inspect(.x64, setup: setup) }
+        }
         let preserved = try inspect(.x64).files.first { $0.relativePath.lowercased() == "autounattend.xml" }
         try check(preserved != nil && (try Data(contentsOf: preserved!.original)) == custom, "Lost custom setup")
         try fm.removeItem(at: existing)
 
+        func checkOptions(_ arch: Architecture, processor: String) throws {
+            let standard = try inspect(arch)
+            try check(!standard.files.contains { $0.relativePath.lowercased() == "autounattend.xml" },
+                      "Default settings added an answer file")
+            for setup in options {
+                let installer = try inspect(arch, setup: setup)
+                let answers = installer.files.filter { $0.relativePath.lowercased() == "autounattend.xml" }
+                try check(answers.count == 1, "Expected one \(arch) answer file")
+                try validateAnswer(answers[0].original, processor: processor, setup: setup)
+                try fm.removeItem(at: answers[0].original)
+            }
+        }
         let x64Loader = source.appending(path: "efi/boot/bootx64.efi")
         let armLoader = source.appending(path: "efi/boot/bootaa64.efi")
         try fm.moveItem(at: x64Loader, to: armLoader)
-        let arm = try inspect(.arm64, local: true)
-        guard let armAnswer = arm.files.first(where: { $0.relativePath == "Autounattend.xml" }) else {
-            throw WinBootError("Missing Arm64 answer file")
-        }
-        try validateAnswer(armAnswer.original, processor: "arm64")
-        try fm.removeItem(at: armAnswer.original)
+        try checkOptions(.arm64, processor: "arm64")
         try fm.moveItem(at: armLoader, to: x64Loader)
-        let installer = try inspect(.x64, local: true, limit: 1024 * 1024)
+        try checkOptions(.x64, processor: "amd64")
+        let installer = try inspect(.x64, setup: both, limit: 1024 * 1024)
         try check(!fm.fileExists(atPath: source.appending(path: "Autounattend.xml").path), "Changed the ISO source")
-        print("PASS  Standard setup, custom answer file protection and Arm64 local setup")
+        print("PASS  All x64 and Arm64 account and driver options, standard setup and custom answer file protection")
         try check(installer.files.filter { $0.relativePath.hasSuffix(".swm") }.count > 1, "Image not split")
         try check(!installer.files.contains { $0.relativePath == "sources/install.wim" }, "Original WIM still being copied")
 
         func verifyCopy(_ target: URL) throws {
             try installer.checkSources()
             try installer.write(to: target, report: { _ in })
-            try validateAnswer(target.appending(path: "Autounattend.xml"), processor: "amd64")
-            print("PASS  x64 local setup at the root of the target without stored credentials")
+            try validateAnswer(target.appending(path: "Autounattend.xml"), processor: "amd64", setup: both)
+            print("PASS  Local setup and Windows Update driver policy together at the root of the target")
             let swm = target.appending(path: "sources/install.swm")
             try SystemTool.run(helper, ["verify", swm.path, "--ref=" + target.appending(path: "sources/install*.swm").path])
             try mustFail("Overwrote an existing installation") { try installer.write(to: target, report: { _ in }) }
@@ -198,8 +226,8 @@ struct Checks {
         try SystemTool.run(SystemTool.hdiutil, ["makehybrid", "-udf", "-o", iso.path, source.path])
         let job = InstallJob()
         do {
-            let result = try await job.prepare(.local(iso), preferLocalAccount: true, report: { _ in })
-            try check(result.architecture == .x64 && result.preferLocalAccount, "Missing local setup in review")
+            let result = try await job.prepare(.local(iso), setup: drivers, report: { _ in })
+            try check(result.architecture == .x64 && result.setup == drivers, "Wrong setup options in review")
             try await job.cleanUp()
         } catch {
             try? await job.cleanUp()

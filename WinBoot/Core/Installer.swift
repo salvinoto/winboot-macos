@@ -7,6 +7,11 @@ struct InstallFile: Sendable {
     let size: Int64
 }
 
+struct SetupOptions: Sendable, Equatable {
+    var preferLocalAccount = false
+    var excludeWindowsUpdateDrivers = false
+}
+
 struct Installer: Sendable {
     static let fatLimit = Int64(UInt32.max)
     let files: [InstallFile]
@@ -15,7 +20,7 @@ struct Installer: Sendable {
     var requiredSpace: Int64 { bytes + 128 * 1024 * 1024 + Int64(files.count) * 32768 }
 
     static func inspect(at root: URL, scratch: URL, helper: URL, expected: Architecture?,
-                        preferLocalAccount: Bool = false,
+                        setup: SetupOptions = SetupOptions(),
                         maxFileSize: Int64 = fatLimit, report: @escaping Reporter) throws -> Installer {
         report(JobProgress(title: "Checking the installer", detail: "Looking for Windows Setup and UEFI boot files…"))
         let fm = FileManager.default
@@ -58,13 +63,13 @@ struct Installer: Sendable {
               expected == nil || architecture == expected else {
             throw WinBootError("Choose a Windows 11 ISO with Windows Setup, an installation image and the correct UEFI boot loader.")
         }
-        if preferLocalAccount {
+        if setup != SetupOptions() {
             let existing = ["autounattend.xml", "unattend.xml", "sources/autounattend.xml", "sources/unattend.xml",
                             "sources/$oem$/$$/panther/unattend.xml", "sources/$oem$/$$/panther/unattend/unattend.xml"]
             guard seen.isDisjoint(with: existing) else {
-                throw WinBootError("This ISO already contains Windows Setup instructions. Turn off “Prefer a local account” to keep them, or choose a standard Windows 11 ISO.")
+                throw WinBootError("This ISO already contains Windows Setup instructions. Turn off the local account and driver options to keep them, or choose a standard Windows 11 ISO.")
             }
-            files.append(try localAccountAnswer(in: scratch, architecture: architecture))
+            files.append(try setupAnswer(in: scratch, architecture: architecture, setup: setup))
         }
         if image.size > maxFileSize {
             guard !seen.contains(where: { $0.wholeMatch(of: /sources\/install[0-9]*\.swm/) != nil }) else {
@@ -81,9 +86,9 @@ struct Installer: Sendable {
 
     /// Include a default windowsPE setting so Setup can cache the file at boot.
     /// Leave the username, password, license terms and disk choices to the PC owner.
-    private static func localAccountAnswer(in scratch: URL, architecture: Architecture) throws -> InstallFile {
+    private static func setupAnswer(in scratch: URL, architecture: Architecture, setup: SetupOptions) throws -> InstallFile {
         let processor = architecture == .x64 ? "amd64" : "arm64"
-        let answer = """
+        var sections = ["""
         <?xml version="1.0" encoding="utf-8"?>
         <unattend xmlns="urn:schemas-microsoft-com:unattend">
           <settings pass="windowsPE">
@@ -91,18 +96,37 @@ struct Installer: Sendable {
               <UseConfigurationSet>false</UseConfigurationSet>
             </component>
           </settings>
-          <settings pass="oobeSystem">
-            <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="\(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
-              <OOBE>
-                <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
-                <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
-              </OOBE>
-            </component>
-          </settings>
-        </unattend>
-        """
+        """]
+        if setup.excludeWindowsUpdateDrivers {
+            // The specialize pass runs as SYSTEM in the installed OS before account setup.
+            sections.append(#"""
+              <settings pass="specialize" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+                <component name="Microsoft-Windows-Deployment" processorArchitecture="\#(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+                  <RunSynchronous>
+                    <RunSynchronousCommand wcm:action="add">
+                      <Order>1</Order>
+                      <Path>%SystemRoot%\System32\reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f</Path>
+                    </RunSynchronousCommand>
+                  </RunSynchronous>
+                </component>
+              </settings>
+            """#)
+        }
+        if setup.preferLocalAccount {
+            sections.append("""
+              <settings pass="oobeSystem">
+                <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="\(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+                  <OOBE>
+                    <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+                    <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                  </OOBE>
+                </component>
+              </settings>
+            """)
+        }
+        sections.append("</unattend>")
         let file = scratch.appending(path: "Autounattend.xml")
-        let bytes = Data(answer.utf8)
+        let bytes = Data(sections.joined(separator: "\n").utf8)
         try bytes.write(to: file, options: .withoutOverwriting)
         return InstallFile(original: file, relativePath: file.lastPathComponent, size: Int64(bytes.count))
     }

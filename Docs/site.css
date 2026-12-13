@@ -159,18 +159,18 @@ h1 span {
 .compatibility { color: var(--muted); font-size: .91rem; font-weight: 450; }
 .compatibility span { padding: 0 5px; }
 
-/* The transparent 1452 × 1406 captures include the native window shadow. */
+/* The 1452 × 1532 captures include a native shadow around the 1228 × 1308 window. */
 .screenshot {
   display: block;
   position: relative;
-  aspect-ratio: 1228 / 1182;
-  border-radius: 2.9% / 3.1%;
+  aspect-ratio: 1228 / 1308;
+  border-radius: 2.9% / 2.75%;
   cursor: zoom-in;
 }
 .hero .screenshot { margin-left: 5%; }
 .screenshot img {
   position: absolute;
-  top: -6.43%;
+  top: -5.81%;
   left: -9.12%;
   display: block;
   width: 118.24%;
@@ -280,7 +280,7 @@ dialog::backdrop {
 }
 dialog img {
   display: block;
-  width: min(111vw, 100dvh - 5rem, 1090px);
+  width: min(111vw, (100dvh - 5rem) * 1452 / 1532, 1090px);
   height: auto;
   position: relative;
   left: 50%;

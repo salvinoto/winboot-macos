@@ -9,7 +9,7 @@ struct InstallerSummary: Sendable {
     let architecture: Architecture
     let requiredSpace: Int64
     let version: String?
-    let preferLocalAccount: Bool
+    let setup: SetupOptions
 }
 
 /// Owns the private working directory and read-only disk image from download
@@ -20,7 +20,7 @@ actor InstallJob {
     private var mount: URL?
     private var installer: Installer?
 
-    func prepare(_ source: InstallSource, preferLocalAccount: Bool = false, report: @escaping Reporter) async throws -> InstallerSummary {
+    func prepare(_ source: InstallSource, setup: SetupOptions = SetupOptions(), report: @escaping Reporter) async throws -> InstallerSummary {
         let fm = FileManager.default
         try fm.createDirectory(at: workspace, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         let iso = workspace.appending(path: "Windows.iso")
@@ -61,11 +61,11 @@ actor InstallJob {
             throw WinBootError("The Windows image tool is missing from this copy of WinBoot.")
         }
         let result = try Installer.inspect(at: root, scratch: workspace, helper: helper, expected: expected,
-                                           preferLocalAccount: preferLocalAccount, report: report)
+                                           setup: setup, report: report)
         try Task.checkCancellation()
         installer = result
         return InstallerSummary(architecture: result.architecture, requiredSpace: result.requiredSpace,
-                                version: version, preferLocalAccount: preferLocalAccount)
+                                version: version, setup: setup)
     }
 
     func create(on drive: USBDrive, report: @escaping Reporter) throws -> Bool {

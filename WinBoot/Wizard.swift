@@ -24,7 +24,7 @@ final class Wizard {
     var screen = Screen.setup
     var language = "English"
     var architecture = Architecture.x64
-    var preferLocalAccount = false
+    var setup = SetupOptions()
     var iso: URL?
     var devices: [USBDrive] = []
     var selected: USBDrive?
@@ -122,7 +122,7 @@ final class Wizard {
         let job = InstallJob()
         self.job = job
         let local = iso
-        let localAccount = preferLocalAccount
+        let options = setup
         if let local {
             progress = JobProgress(title: "Reading the ISO", detail: local.lastPathComponent)
         } else {
@@ -143,7 +143,7 @@ final class Wizard {
                     let release = try await catalog.resolve(architecture: architecture, language: language)
                     source = .download(release, architecture)
                 }
-                let info = try await job.prepare(source, preferLocalAccount: localAccount, report: report)
+                let info = try await job.prepare(source, setup: options, report: report)
                 try Task.checkCancellation()
                 summary = info
                 guard let selected, fits(selected) else {

@@ -32,7 +32,7 @@ struct WizardView: View {
             Spacer(minLength: 10)
             footer
         }
-        .frame(width: 614, height: 559)
+        .frame(width: 614, height: 622)
         .background { Backdrop() }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: wizard.screen)
         .task(id: wizard.screen) { await wizard.watchDrives() }
@@ -94,7 +94,11 @@ struct WizardView: View {
                     DetailRow(icon: "internaldrive", title: "New volume") { Text("WIN11 · FAT32") }
                     GroupDivider()
                     DetailRow(icon: "person.crop.circle", title: "Account setup") {
-                        Text(summary.preferLocalAccount ? "Prefer a local account" : "Installer default")
+                        Text(summary.setup.preferLocalAccount ? "Prefer a local account" : "Installer default")
+                    }
+                    GroupDivider()
+                    DetailRow(icon: "arrow.triangle.2.circlepath", title: "Driver updates") {
+                        Text(summary.setup.excludeWindowsUpdateDrivers ? "Exclude from quality updates" : "Installer default")
                     }
                 }
             }
@@ -121,17 +125,22 @@ struct WizardView: View {
             .glassEffect(in: .rect(cornerRadius: 22))
             .padding(.top, 17)
         case .done:
+            let setup = wizard.summary?.setup ?? SetupOptions()
             GlassGroup {
-                instruction(1, wizard.summary?.preferLocalAccount == true
+                instruction(1, setup.preferLocalAccount
                     ? "Keep the PC offline and connect the USB drive."
                     : "Connect the USB drive to your PC.")
                 GroupDivider()
                 instruction(2, "Start the PC and open its boot menu.")
                 GroupDivider()
                 instruction(3, "Select the UEFI USB drive to start Windows Setup.")
-                if wizard.summary?.preferLocalAccount == true {
+                if setup.preferLocalAccount {
                     GroupDivider()
                     instruction(4, "Create your local account before going online.")
+                }
+                if setup.excludeWindowsUpdateDrivers {
+                    GroupDivider()
+                    instruction(setup.preferLocalAccount ? 5 : 4, "Install your preferred drivers after Windows Setup.")
                 }
             }
         }

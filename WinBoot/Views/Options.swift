@@ -83,29 +83,41 @@ struct SourceOptions: View {
                 }
             }
             GroupDivider()
-            Toggle(isOn: $wizard.preferLocalAccount) {
-                HStack(spacing: 11) {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(.blue)
-                        .frame(width: 21)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Prefer a local account")
-                            .font(.system(size: 14, weight: .medium))
-                        Text("Ask Windows to skip Microsoft sign-in during setup.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-            }
-            .toggleStyle(.switch)
-            .frame(height: 62)
-            .accessibilityLabel("Prefer a local account")
-            .accessibilityHint("Keep the PC offline and choose your username and password during Windows Setup.")
-            .help("Ask Windows Setup to skip Microsoft sign-in and network setup. Keep the PC offline until you create your account. Support varies by Windows version.")
+            setupToggle(icon: "person.crop.circle", title: "Prefer a local account",
+                        detail: "Ask Windows to skip Microsoft sign-in during setup.",
+                        isOn: $wizard.setup.preferLocalAccount)
+                .accessibilityHint("Keep the PC offline and choose your username and password during Windows Setup.")
+                .help("Ask Windows Setup to skip Microsoft sign-in and network setup. Keep the PC offline until you create your account. Support varies by Windows version.")
+            GroupDivider()
+            setupToggle(icon: "arrow.triangle.2.circlepath", title: "Do not include drivers with Windows Updates",
+                        detail: "Install drivers manually on supported Windows editions.",
+                        isOn: $wizard.setup.excludeWindowsUpdateDrivers)
+                .accessibilityHint("Exclude drivers from routine Windows quality updates. Windows Home may ignore this policy.")
+                .help("Skip driver packages in Windows quality updates. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
         }
+    }
+
+    private func setupToggle(icon: String, title: String, detail: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(spacing: 11) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.blue)
+                    .frame(width: 21)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .medium))
+                    Text(detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+        }
+        .toggleStyle(.switch)
+        .frame(height: 62)
+        .accessibilityLabel(title)
     }
 
     private func option<Content: View>(icon: String, title: String, value: String,
@@ -213,6 +225,8 @@ struct HelpView: View {
                         "Allow about 20 GB of free space on this Mac. WinBoot verifies Microsoft downloads. To use an ISO you already trust, choose it from the Source menu.")
             requirement("person.crop.circle", "Local account setup",
                         "Turn on “Prefer a local account” and keep the PC offline until you create your account. Some Windows versions may still require Microsoft sign-in. WinBoot saves no passwords on the USB.")
+            requirement("arrow.triangle.2.circlepath", "Driver updates",
+                        "Exclude driver packages from Windows quality updates to install them yourself. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
             Text("You’ll need a Windows license to activate Windows on your PC.")
                 .foregroundStyle(.secondary)
             HStack {
