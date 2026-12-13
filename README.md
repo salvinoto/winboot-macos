@@ -106,6 +106,17 @@ mkdir -p .build/distribution
 </details>
 
 <details>
+<summary>Preview and publish the website</summary>
+
+Open [Docs/index.html](Docs/index.html) in a browser to preview the site locally. The HTML, styles, scripts and screenshots are self-contained.
+
+For the first deployment, select **GitHub Actions** under **Settings → Pages → Build and deployment → Source**. The [Publish WinBoot website workflow](.github/workflows/pages.yml) publishes `Docs/` when changes to that folder or the workflow reach `main`. You can also run it manually from **Actions**.
+
+The download buttons follow the latest GitHub release. Keep the asset names `WinBoot.dmg` and `WinBoot.dmg.sha256` when publishing a new version.
+
+</details>
+
+<details>
 <summary>Credits and bundled software</summary>
 
 WinBoot includes the standalone [wimlib 1.14.5](https://wimlib.net/downloads/wimlib-1.14.5.tar.gz) command-line tool by Eric Biggers and contributors under [GPLv3 or later](Vendor/GPLv3.txt). The repository and app resources include its [source archive](Vendor/wimlib-1.14.5.tar.gz), [license notice](Vendor/wimlib-license.txt) and [build script](Scripts/build-wimlib.sh). The build checks the archive against a SHA-256 digest from [Homebrew](https://formulae.brew.sh/api/formula/wimlib.json).
