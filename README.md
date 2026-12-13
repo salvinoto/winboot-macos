@@ -1,24 +1,81 @@
-<p align="center">
-  <img src="WinBoot/Resources/AppIcon.icon/Assets/Drive.png" width="116" height="116" alt="Blue WinBoot USB drive">
-</p>
-
 <h1 align="center">WinBoot for Mac</h1>
 
-<p align="center"><strong>Create a bootable Windows 11 USB drive on your Mac.</strong></p>
-<p align="center">macOS 26+ · Apple silicon and Intel · SwiftUI and Liquid Glass</p>
+<p align="center">Create a bootable Windows 11 USB drive for your PC, right from your Mac.</p>
 
-WinBoot downloads the latest Windows 11 ISO from Microsoft or uses an ISO you already have. Its three-step wizard prepares the installer, lets you review the destination, and verifies the files after copying them to the USB drive.
+<p align="center">
+  <a href="https://github.com/salvinoto/winboot-macos/releases/latest/download/WinBoot.dmg"><img src="Docs/download.svg" width="238" alt="Download WinBoot for Mac (.dmg)"></a>
+</p>
+<p align="center">
+  macOS 26 or later · Apple silicon and Intel · <a href="https://github.com/salvinoto/winboot-macos/releases/latest">Release notes</a>
+</p>
 
-- Choose the language and processor of the target PC, either x64 or Arm64.
-- Verify Microsoft downloads against their published SHA-256 checksums.
-- Split large Windows images automatically for FAT32.
-- Optionally ask Windows Setup to offer a local account during a clean install.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/WinBoot-dark.png">
+    <img src="Docs/WinBoot-light.png" width="546" alt="WinBoot setup with Windows 11 from Microsoft, language and PC processor choices, and the optional local account switch">
+  </picture>
+</p>
 
-## Build WinBoot
+## Install WinBoot
 
-You need a Mac running macOS 26 or later and Xcode 26 or newer. The project includes the source for the Windows image tool. You can build it without Homebrew or a paid developer account.
+Open [WinBoot.dmg](https://github.com/salvinoto/winboot-macos/releases/latest/download/WinBoot.dmg), drag **WinBoot** into **Applications**, then open it from there.
 
-Clone the repository, open [WinBoot.xcodeproj](WinBoot.xcodeproj), select the **WinBoot** scheme and press **⌘R**. You can also build and open the universal app from Terminal.
+Apple hasn’t notarized this release. If macOS can’t verify WinBoot on first launch, [review Apple’s guidance](https://support.apple.com/en-us/102445). If you trust the download, choose **System Settings → Privacy & Security → Open Anyway**.
+
+## Make your Windows USB
+
+You’ll need a **16 GB or larger USB flash drive** and about **20 GB of free space** on your Mac.
+
+> [!WARNING]
+> **Back up your USB drive first.** WinBoot erases the entire drive, including every partition.
+
+1. **Choose Windows.** Keep **Latest from Microsoft** or select **Source → Choose ISO File**. For downloads, pick your language and the processor of the destination PC. Most PCs use **Intel or AMD (x64)**, even if your Mac has an Apple chip.
+2. **Select your USB drive.** Click **Continue**, choose the drive, then click **Download** or **Continue**. You’ll get a chance to review before anything is erased.
+3. **Create the installer.** Check the drive name and size, then click **Erase and Create** and confirm. Wait for **Your USB is ready** before unplugging it. Eject it in Finder if prompted.
+4. **Start your PC from the USB.** Connect the drive, open the PC’s boot menu during startup and choose the **UEFI** USB entry. Follow Windows Setup.
+
+**Want a local account?** Turn on **Prefer a local account** on the first screen and keep the PC offline until you’ve created your account. Some Windows versions still require Microsoft sign-in. WinBoot saves no passwords on the USB.
+
+## Common questions
+
+<details>
+<summary>Why isn’t my drive listed?</summary>
+
+WinBoot shows writable, removable USB flash drives. Internal disks and external drives that report themselves as fixed disks won’t appear. Reconnect your flash drive or try another one.
+
+</details>
+
+<details>
+<summary>What if the Windows download fails?</summary>
+
+Download a Windows 11 ISO directly from Microsoft for [Intel or AMD](https://www.microsoft.com/en-us/software-download/windows11) or [Arm](https://www.microsoft.com/en-us/software-download/windows11arm64). In WinBoot, select **Source → Choose ISO File** and open the ISO.
+
+</details>
+
+<details>
+<summary>Will this work with my PC?</summary>
+
+Check the [Windows 11 requirements](https://www.microsoft.com/en-us/windows/windows-11-specifications). Choose **Arm (64-bit)** only for a Windows on Arm PC. Some Arm devices need drivers from the manufacturer. You’ll need a Windows license for activation.
+
+</details>
+
+## Technical details
+
+<details>
+<summary>Downloads, verification and local accounts</summary>
+
+- To verify the app download, run `shasum -a 256 ~/Downloads/WinBoot.dmg` and compare the result with the checksum on the [release page](https://github.com/salvinoto/winboot-macos/releases/latest).
+- The SwiftUI wizard uses WebKit to request a temporary ISO link from Microsoft. WinBoot checks the download against Microsoft’s SHA-256 digest. For a local ISO, it checks the installer structure only. Choose a file you trust.
+- WinBoot mounts the ISO read-only and checks the UEFI loader and setup files. It [splits large Windows images](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/install-windows-from-a-usb-flash-drive?view=windows-11) for FAT32. Converting large ESD files can require additional space.
+- Before formatting, WinBoot rechecks the drive’s identity. It creates one MBR/FAT32 volume named `WIN11`, copies the files, verifies them with SHA-256 and requests ejection.
+- The optional [Autounattend.xml](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11) asks Windows Setup to hide the [online account](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hideonlineaccountscreens) and [network](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hidewirelesssetupinoobe) screens during a clean installation. WinBoot stops before erasing if a custom ISO has conflicting setup files.
+
+</details>
+
+<details>
+<summary>Build, test and package WinBoot</summary>
+
+Use macOS 26 or later and Xcode 26 or newer. Open [WinBoot.xcodeproj](WinBoot.xcodeproj) and press **⌘R**, or build a universal app in Terminal.
 
 ```sh
 git clone https://github.com/salvinoto/winboot-macos.git
@@ -28,50 +85,33 @@ xcodebuild -project WinBoot.xcodeproj -scheme WinBoot -configuration Release \
 open .build/Xcode/Build/Products/Release/WinBoot.app
 ```
 
-The build uses local ad hoc signing. This repository provides source code and build instructions.
-
-## Make an installer
-
-> [!WARNING]
-> **WinBoot erases every partition on the selected USB drive.** Back up the drive first. Check the model, capacity and volume names before confirming.
-
-Have a removable USB flash drive of 16 GB or more and about 20 GB of temporary space on the Mac. The destination PC must support UEFI and meet the [Windows 11 requirements](https://www.microsoft.com/en-us/windows/windows-11-specifications).
-
-1. **Choose Windows.** Keep **Latest from Microsoft** or select **Source → Choose ISO File**. Pick the processor of the PC that will run Windows. Choose x64 for an Intel or AMD PC, even when using an Apple silicon Mac.
-2. **Select the USB drive.** Click **Download** for a Microsoft image or **Continue** for a local ISO. WinBoot prepares the files before asking to erase the drive.
-3. **Review and create.** Check the installer, USB drive and account setup. Click **Erase and Create** and confirm. Leave the drive connected until verification finishes.
-
-Start the PC from the USB entry in its UEFI boot menu. You’ll need a Windows license for activation. Some Arm PCs need [additional drivers from the manufacturer](https://www.microsoft.com/en-us/software-download/windows11arm64).
-
-## Prefer a local account
-
-Enable **Prefer a local account** on the first screen for a fresh installation. Keep the PC disconnected from Ethernet and Wi-Fi until you create your username and password in Windows Setup. You can reconnect afterward.
-
-With this option enabled, WinBoot adds [Autounattend.xml to the root of the USB drive](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11). It asks Windows to hide the [online account](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hideonlineaccountscreens) and [network setup](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hidewirelesssetupinoobe) screens. The file contains no credentials, keys or installation commands. WinBoot stops before formatting if it detects conflicting setup files in a custom ISO.
-
-This option is off by default. Behavior varies by edition and build. [Microsoft lists internet access and a Microsoft account](https://www.microsoft.com/en-us/windows/windows-11-specifications) as requirements for standard personal setup of Windows 11 Home and Pro.
-
-## How it works
-
-- **Download.** WebKit requests a temporary ISO link from Microsoft’s [x64](https://www.microsoft.com/en-us/software-download/windows11) or [Arm64](https://www.microsoft.com/en-us/software-download/windows11arm64) download page. The transfer uses HTTPS and Microsoft domains. If the form changes or Microsoft declines a request, download the ISO directly and select it locally. WinBoot checks local files for installer structure only, so use a trusted ISO.
-- **Prepare.** WinBoot mounts the ISO read-only, checks the UEFI boot loader and Windows Setup files, then stages [split images for FAT32](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/install-windows-from-a-usb-flash-drive?view=windows-11). Large ESD files require extra temporary space for conversion to WIM.
-- **Write and verify.** Only writable, removable physical USB drives appear. WinBoot rechecks the device identity immediately before formatting. It creates a single MBR/FAT32 volume named WIN11, copies the files, compares their SHA-256 digests and requests ejection. macOS may ask for removable-volume access.
-
-## Run checks
+The default checks simulate downloads, test drive selection and local account settings, and split a small WIM. The optional checks attach temporary UDF and FAT32 images and request Microsoft ISO links and headers. They never format a physical drive. Booting a physical PC remains unverified.
 
 ```sh
 Scripts/check.sh
 Scripts/check.sh --disk-image --live
 ```
 
-The default checks simulate downloads, inspect disk selection rules, validate local account settings and split a small real WIM. The optional disk-image tests attach disposable UDF and MBR/FAT32 images. The live checks request fresh Microsoft links and read only the HTTP headers of each ISO.
+To package the Release build with Python 3 and dmgbuild, run these commands from the repository root. The default build uses ad hoc signing.
 
-The checks never format a physical drive. A complete installation on a physical PC remains unverified.
+```sh
+python3 -m venv .build/packaging
+.build/packaging/bin/python -m pip install dmgbuild==2.0.0
+swift Scripts/DMGBackground.swift
+mkdir -p .build/distribution
+.build/packaging/bin/dmgbuild -s Scripts/dmg.json WinBoot .build/distribution/WinBoot.dmg
+(cd .build/distribution && shasum -a 256 WinBoot.dmg > WinBoot.dmg.sha256)
+```
 
-## Included resources
+</details>
+
+<details>
+<summary>Credits and bundled software</summary>
+
+WinBoot includes the standalone [wimlib 1.14.5](https://wimlib.net/downloads/wimlib-1.14.5.tar.gz) command-line tool by Eric Biggers and contributors under [GPLv3 or later](Vendor/GPLv3.txt). The repository and app resources include its [source archive](Vendor/wimlib-1.14.5.tar.gz), [license notice](Vendor/wimlib-license.txt) and [build script](Scripts/build-wimlib.sh). The build checks the archive against a SHA-256 digest from [Homebrew](https://formulae.brew.sh/api/formula/wimlib.json).
 
 [Icon artwork and prompt](WinBoot/Resources/Artwork.md) · [Icon Composer project](WinBoot/Resources/AppIcon.icon)
 
-WinBoot bundles the standalone [wimlib 1.14.5](https://wimlib.net/downloads/wimlib-1.14.5.tar.gz) command-line tool by Eric Biggers and contributors under [GPLv3 or later](Vendor/GPLv3.txt). The project and the built app’s Resources folder include the original source archive, [license notice](Vendor/wimlib-license.txt) and [build script](Scripts/build-wimlib.sh). The build verifies the archive against a SHA-256 digest from [Homebrew’s formula metadata](https://formulae.brew.sh/api/formula/wimlib.json).
+WinBoot is an independent project. Windows installation images come from Microsoft or the user.
 
-WinBoot is an independent project. Windows installation images are downloaded directly from Microsoft or supplied by the user.
+</details>

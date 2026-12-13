@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="238" height="50" viewBox="0 0 238 50" role="img" aria-labelledby="title">
+  <title id="title">Download WinBoot for Mac</title>
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#147cef"/>
+      <stop offset="1" stop-color="#075bcd"/>
+    </linearGradient>
+  </defs>
+  <rect width="238" height="50" rx="25" fill="url(#blue)"/>
+  <rect x="1" y="1" width="236" height="48" rx="24" stroke="#fff" stroke-opacity=".18" fill="none"/>
+  <path d="M39 14.5v14m-5.5-5.4 5.5 5.5 5.5-5.5M30 29v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"
+        fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="133" y="31" fill="#fff" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Download for Mac</text>
+</svg>

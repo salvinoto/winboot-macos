@@ -1,0 +1,16 @@
+{
+  "title": "WinBoot",
+  "icon": ".build/Xcode/Build/Products/Release/WinBoot.app/Contents/Resources/AppIcon.icns",
+  "background": ".build/Installer.png",
+  "format": "ULFO",
+  "icon-size": 116,
+  "text-size": 14,
+  "window": {
+    "position": { "x": 320, "y": 200 },
+    "size": { "width": 600, "height": 312 }
+  },
+  "contents": [
+    { "x": 148, "y": 150, "type": "file", "path": ".build/Xcode/Build/Products/Release/WinBoot.app" },
+    { "x": 452, "y": 150, "type": "link", "path": "/Applications" }
+  ]
+}
