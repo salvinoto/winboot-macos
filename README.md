@@ -16,7 +16,7 @@
   </picture>
 </p>
 
-**New in WinBoot 1.3** · Choose [optional driver tools](#optional-driver-tools) to have them ready on the Windows desktop after setup.
+**WinBoot 1.3.1** fixes Windows Update driver exclusion and delivery of [optional driver tools](#optional-driver-tools) at first sign-in. Create a new USB to use the fixes.
 
 ## Install WinBoot
 
@@ -52,7 +52,7 @@ On the first screen, open **Settings → Packages** with the gear or **⌘,**. A
   </picture>
 </p>
 
-WinBoot downloads the selected releases to your Mac during preparation, even with a local ISO. It checks the download sizes and SHA-256 hashes before asking to erase the USB. After a clean Windows installation, open **WinBoot Packages** on the Windows desktop. The folder includes the portable apps and a **Read me.txt** with instructions. You decide when to run a tool and which drivers to install.
+WinBoot downloads the selected releases to your Mac during preparation, even with a local ISO. It checks the download sizes and SHA-256 hashes before asking to erase the USB. **Keep the USB connected until the Windows desktop appears.** At first sign-in, Windows copies the portable apps and **Read me.txt** into **WinBoot Packages** on your desktop. Open the apps from that folder. They don’t register in Installed apps or run automatically.
 
 | Tool | PC processor | What to know |
 |---|---|---|
@@ -63,7 +63,12 @@ WinBoot downloads the selected releases to your Mac during preparation, even wit
 
 Only run tools you trust. A matching hash confirms the file matches the pinned release. It cannot guarantee the program or any drivers it downloads are safe. These tools run in Windows after setup and need internet access to find updates. They won’t supply missing network or storage drivers during Setup.
 
-If the desktop folder is missing, copy the entire `sources\$OEM$\$1\Users\Default\Desktop\WinBoot Packages` folder from the USB to your Windows desktop. WinBoot uses the [Windows Setup $OEM$ folder layout](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/wsim/distribution-shares-and-configuration-sets-overview) to include these files in the default profile. New accounts can inherit a copy. Selecting packages alone adds no answer file, startup commands or driver policy.
+**Missing the folder?** You can recover the apps without reinstalling Windows. Copy the entire **WinBoot Packages** folder, including its subfolders, to your desktop. Look in these locations.
+
+- On a USB made with WinBoot 1.3, open `sources\$OEM$\$1\Users\Default\Desktop\WinBoot Packages`.
+- On a USB made with WinBoot 1.3.1, open `$OEM$\$1\WinBoot Packages`. Windows Setup also stages a copy at `%SystemDrive%\WinBoot Packages`.
+
+Starting with WinBoot 1.3.1, check `%WINDIR%\Panther\WinBoot.log` for copy or policy errors. A non-administrator first sign-in can prevent [first-logon commands](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-firstlogoncommands) from running. If the log is missing, check `%WINDIR%\Panther\UnattendGC\setupact.log`.
 
 ## Common questions
 
@@ -97,9 +102,10 @@ Check the [Windows 11 requirements](https://www.microsoft.com/en-us/windows/wind
 - The SwiftUI wizard uses WebKit to request a temporary ISO link from Microsoft. WinBoot checks the download against Microsoft’s SHA-256 digest. For a local ISO, it checks the installer structure only. Choose a file you trust.
 - WinBoot mounts the ISO read-only and checks the UEFI loader and setup files. It [splits large Windows images](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/install-windows-from-a-usb-flash-drive?view=windows-11) for FAT32. Converting large ESD files can require additional space.
 - Before formatting, WinBoot rechecks the drive’s identity. It creates one MBR/FAT32 volume named `WIN11`, copies the files, verifies them with SHA-256 and requests ejection.
-- If you enable either setup option, WinBoot adds one [Autounattend.xml](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11) to the USB root. If the ISO already has conflicting setup instructions, WinBoot stops before erasing the drive. Leave both switches off to keep the ISO’s own instructions.
+- If you enable either setup option or select packages, WinBoot adds one [Autounattend.xml](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-setup-automation-overview?view=windows-11) to the USB root. To preserve an ISO’s existing setup instructions, leave both switches off and deselect packages. WinBoot detects conflicting instructions and OEM folders before erasing the drive.
+- **Packages** enable a [configuration set](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/wsim/distribution-shares-and-configuration-sets-overview) at the USB root. Setup can copy additional installation files to the PC, increasing temporary disk usage. At first sign-in, a PowerShell script reads the staged files or falls back to the connected WinBoot USB. It verifies the manifest and each listed file against SHA-256 hashes before publishing a writable desktop folder. It leaves existing desktop folders alone. Selecting packages alone leaves the driver policy and account setup unchanged.
 - **Prefer a local account** asks Windows Setup to hide the [online account](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hideonlineaccountscreens) and [network](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-oobe-hidewirelesssetupinoobe) screens during a clean installation.
-- **Do not include drivers with Windows Updates** sets the machine-wide policy during the [specialize pass](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-deployment-runsynchronous), before first sign-in. To check the value after installing Windows, run the following command in Windows Terminal. Look for `REG_DWORD` and `0x1`.
+- **Do not include drivers with Windows Updates** sets the machine registry value during the [specialize pass](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-deployment-runsynchronous) and [saves the local computer policy](https://learn.microsoft.com/en-us/windows/win32/api/gpedit/nf-gpedit-igrouppolicyobject-save) on editions that support it. WinBoot checks the local policy again at first sign-in. In `gpedit.msc`, open **Computer Configuration → Administrative Templates → Windows Components → Windows Update → Manage updates offered from Windows Update**. Confirm the driver exclusion is **Enabled**. To check the live registry value separately, run the following command in Windows Terminal and look for `REG_DWORD` and `0x1`.
 
 ```cmd
 reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /v ExcludeWUDriversInQualityUpdate
@@ -120,12 +126,14 @@ xcodebuild -project WinBoot.xcodeproj -scheme WinBoot -configuration Release \
 open .build/Xcode/Build/Products/Release/WinBoot.app
 ```
 
-The default checks simulate downloads, test package validation and drive selection, verify all combinations of the account and driver options on x64 and Arm64, and split a small WIM. The optional checks attach temporary UDF and FAT32 images (`--disk-image`), request Microsoft ISO links and headers (`--live`), and verify real package downloads for both architectures (`--live-packages`). They never format a physical drive or execute the downloaded apps. Booting a physical PC remains unverified.
+The default checks simulate downloads, validate packages and drive selection, verify all combinations of account, driver and package options on x64 and Arm64, and split a small WIM. With `pwsh` on the path or `WINBOOT_PWSH` set to its executable, they also compile the policy helper and simulate first sign-in, including a failed policy step, corrupted files and USB recovery. The optional checks attach temporary UDF and FAT32 images (`--disk-image`), request Microsoft ISO links and headers (`--live`), and verify real package downloads for both architectures (`--live-packages`). They never format a physical drive or execute the downloaded apps. Verifying Windows Setup and the local Group Policy store requires a Windows installation.
 
 ```sh
 Scripts/check.sh
 Scripts/check.sh --disk-image --live --live-packages
 ```
+
+The [Windows Setup workflow](.github/workflows/windows-setup.yml) passes a simulated USB from the macOS checks to a disposable Windows runner. It tests the desktop copy with Windows PowerShell and checks whether a computer policy refresh restores the driver exclusion after removing the live value. A full Windows 11 installation is still a separate test.
 
 To package the Release build with Python 3 and dmgbuild, run these commands from the repository root. The default build uses ad hoc signing.
 

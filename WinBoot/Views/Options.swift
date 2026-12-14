@@ -236,7 +236,7 @@ struct HelpView: View {
             requirement("arrow.triangle.2.circlepath", "Driver updates",
                         "Exclude driver packages from Windows quality updates to install them yourself. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
             requirement("shippingbox", "Optional driver tools",
-                        "Open Settings → Packages on the first screen. WinBoot downloads the tools you select. After setup, open WinBoot Packages on the Windows desktop. Only run apps you trust.")
+                        "Choose portable apps in Settings → Packages. Keep the USB connected through first sign-in, then open WinBoot Packages on the desktop. Only run apps you trust.")
             Text("You’ll need a Windows license to activate Windows on your PC.")
                 .foregroundStyle(.secondary)
             HStack {

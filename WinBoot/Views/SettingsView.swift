@@ -65,7 +65,7 @@ struct SettingsView: View {
 
     private var packages: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Windows Setup puts the apps you select in **WinBoot Packages** on the Windows desktop. Open an app to choose drivers.")
+            Text("At first sign-in, Windows copies the portable apps to **WinBoot Packages** on your desktop. You choose when to run them.")
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 ForEach(DriverPackage.catalog) { package in

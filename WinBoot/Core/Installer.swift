@@ -52,8 +52,9 @@ struct Installer: Sendable {
     }
 
     static func inspect(at root: URL, scratch: URL, helper: URL, expected: Architecture?,
-                        setup: SetupOptions = SetupOptions(),
-                        maxFileSize: Int64 = fatLimit, report: @escaping Reporter) throws -> Installer {
+                        setup: SetupOptions = SetupOptions(), packages: [DriverPackage] = [],
+                        configuration: URLSessionConfiguration = .ephemeral,
+                        maxFileSize: Int64 = fatLimit, report: @escaping Reporter) async throws -> Installer {
         report(JobProgress(title: "Checking the installer", detail: "Looking for Windows Setup and UEFI boot files…"))
         let (contents, seen) = try scanFiles(at: root, source: "the Windows ISO")
         var files: [InstallFile] = []
@@ -74,13 +75,34 @@ struct Installer: Sendable {
               expected == nil || architecture == expected else {
             throw WinBootError("Choose a Windows 11 ISO with Windows Setup, an installation image and the correct UEFI boot loader.")
         }
-        if setup != SetupOptions() {
+        if setup != SetupOptions() || !packages.isEmpty {
             let existing = ["autounattend.xml", "unattend.xml", "sources/autounattend.xml", "sources/unattend.xml",
-                            "sources/$oem$/$$/panther/unattend.xml", "sources/$oem$/$$/panther/unattend/unattend.xml"]
+                            "sources/$oem$/$$/panther/unattend.xml", "sources/$oem$/$$/panther/unattend/unattend.xml",
+                            "$oem$/$$/panther/unattend.xml", "$oem$/$$/panther/unattend/unattend.xml"]
             guard seen.isDisjoint(with: existing) else {
-                throw WinBootError("This ISO already contains Windows Setup instructions. Turn off the local account and driver options to keep them, or choose a standard Windows 11 ISO.")
+                throw WinBootError("This ISO already contains Windows Setup instructions. Turn off both setup options and deselect packages to keep them, or choose a standard Windows 11 ISO.")
             }
-            files.append(try setupAnswer(in: scratch, architecture: architecture, setup: setup))
+            var manifestHash: String?
+            if !packages.isEmpty {
+                // Enabling a configuration set can activate other OEM content.
+                // Don't silently merge it with the user's selection.
+                guard seen.isDisjoint(with: ["$oem$", "sources/$oem$"]) else {
+                    throw PackageError(detail: "This ISO already contains an $OEM$ folder. Deselect the packages or choose a standard Windows ISO.")
+                }
+                guard !Architecture.allCases.contains(where: { $0 != architecture && seen.contains("efi/boot/" + $0.loader) }) else {
+                    throw PackageError(detail: "This ISO has multiple PC architectures. Choose a single-architecture ISO or deselect the packages.")
+                }
+                do {
+                    let payload = try await preparePackages(packages, architecture: architecture, in: scratch,
+                                                            configuration: configuration, report: report)
+                    files += payload.files
+                    manifestHash = payload.manifestHash
+                } catch {
+                    try Task.checkCancellation()
+                    throw PackageError(detail: error.localizedDescription)
+                }
+            }
+            files.append(try setupAnswer(in: scratch, architecture: architecture, setup: setup, manifestHash: manifestHash))
         }
         if image.size > maxFileSize {
             guard !seen.contains(where: { $0.wholeMatch(of: /sources\/install[0-9]*\.swm/) != nil }) else {
@@ -95,21 +117,40 @@ struct Installer: Sendable {
         return Installer(files: files, architecture: architecture)
     }
 
-    /// Include a default windowsPE setting so Setup can cache the file at boot.
-    /// Leave the username, password, license terms and disk choices to the PC owner.
-    private static func setupAnswer(in scratch: URL, architecture: Architecture, setup: SetupOptions) throws -> InstallFile {
+    /// Keep the scripts inside Setup's cached answer file. Never execute a
+    /// script from removable media or depend on $OEM$ to deliver the policy.
+    private static func setupAnswer(in scratch: URL, architecture: Architecture, setup: SetupOptions,
+                                    manifestHash: String?) throws -> InstallFile {
         let processor = architecture == .x64 ? "amd64" : "arm64"
+        var scripts = [String]()
+        var tasks = [String]()
+        func addScript(_ name: String, argument: String = "") throws {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "ps1") else {
+                throw WinBootError("The Windows Setup script \(name) is missing. Reinstall WinBoot.")
+            }
+            let script = try String(contentsOf: url, encoding: .utf8)
+            scripts.append("    <\(name)>\(xmlText(script))</\(name)>")
+            tasks.append(#"& ([scriptblock]::Create($u.unattend.Extensions.\#(name)))"# + argument)
+        }
+        // Windows starts separate FirstLogonCommands concurrently. Use one
+        // invocation so the independent steps can report to the same log.
+        func command() -> String {
+            let steps = tasks.map { "try { \($0) } catch { $_ }" }.joined(separator: "; ")
+            return xmlText(#"powershell.exe -NoProfile -NonInteractive -Command "& { $u=[xml]::new(); $u.Load($env:windir+'/Panther/unattend.xml'); \#(steps) } *>> ($env:windir+'/Panther/WinBoot.log'); exit 0""#)
+        }
         var sections = ["""
         <?xml version="1.0" encoding="utf-8"?>
         <unattend xmlns="urn:schemas-microsoft-com:unattend">
           <settings pass="windowsPE">
             <component name="Microsoft-Windows-Setup" processorArchitecture="\(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
-              <UseConfigurationSet>false</UseConfigurationSet>
+              <UseConfigurationSet>\(manifestHash != nil)</UseConfigurationSet>
             </component>
           </settings>
         """]
         if setup.excludeWindowsUpdateDrivers {
-            // The specialize pass runs as SYSTEM in the installed OS before account setup.
+            // Make the DWORD effective immediately, even on editions without
+            // gpedit. Persist it in the local GPO and check again at sign-in.
+            try addScript("DriverPolicy")
             sections.append(#"""
               <settings pass="specialize" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
                 <component name="Microsoft-Windows-Deployment" processorArchitecture="\#(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
@@ -118,28 +159,61 @@ struct Installer: Sendable {
                       <Order>1</Order>
                       <Path>%SystemRoot%\System32\reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f</Path>
                     </RunSynchronousCommand>
+                    <RunSynchronousCommand wcm:action="add">
+                      <Order>2</Order>
+                      <Path>\#(command())</Path>
+                    </RunSynchronousCommand>
                   </RunSynchronous>
                 </component>
               </settings>
             """#)
         }
-        if setup.preferLocalAccount {
+        if let manifestHash { try addScript("CopyPackages", argument: " '\(manifestHash)'") }
+        if setup.preferLocalAccount || !tasks.isEmpty {
             sections.append("""
-              <settings pass="oobeSystem">
+              <settings pass="oobeSystem" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
                 <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="\(processor)" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
-                  <OOBE>
-                    <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
-                    <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
-                  </OOBE>
+            """)
+            if setup.preferLocalAccount {
+                sections.append("""
+                      <OOBE>
+                        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+                        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                      </OOBE>
+                """)
+            }
+            if !tasks.isEmpty {
+                sections.append("""
+                      <FirstLogonCommands>
+                        <SynchronousCommand wcm:action="add">
+                          <Order>1</Order>
+                          <CommandLine>\(command())</CommandLine>
+                        </SynchronousCommand>
+                      </FirstLogonCommands>
+                """)
+            }
+            sections.append("""
                 </component>
               </settings>
             """)
+        }
+        if !scripts.isEmpty {
+            sections.append(#"  <Extensions xmlns="urn:winboot:setup">"#)
+            sections += scripts
+            sections.append("  </Extensions>")
         }
         sections.append("</unattend>")
         let file = scratch.appending(path: "Autounattend.xml")
         let bytes = Data(sections.joined(separator: "\n").utf8)
         try bytes.write(to: file, options: .withoutOverwriting)
-        return InstallFile(original: file, relativePath: file.lastPathComponent, size: Int64(bytes.count))
+        return InstallFile(original: file, relativePath: file.lastPathComponent, size: Int64(bytes.count),
+                           verifiedHash: SHA256.hash(data: bytes))
+    }
+
+    private static func xmlText(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
     }
 
     private static func split(_ image: InstallFile, scratch: URL, helper: URL,
@@ -187,7 +261,7 @@ struct Installer: Sendable {
                 throw WinBootError("The Windows files changed after preparation. Choose the installer again.")
             }
             if let expected = file.verifiedHash, try Transfer.stream(file.original, progress: { _ in }) != expected {
-                throw WinBootError("\(file.original.lastPathComponent) changed after verification. Prepare the packages again.")
+                throw WinBootError("\(file.original.lastPathComponent) changed after verification. Prepare the installer again.")
             }
         }
     }
@@ -214,7 +288,7 @@ struct Installer: Sendable {
                                    fraction: Double(written + bytes) / Double(total)))
             }
             if let expected = file.verifiedHash, hash != expected {
-                throw WinBootError("The package file \(file.original.lastPathComponent) changed during the copy.")
+                throw WinBootError("\(file.original.lastPathComponent) changed during the copy.")
             }
             checksums.append(hash)
             written += file.size

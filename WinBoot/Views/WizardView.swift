@@ -164,6 +164,7 @@ struct WizardView: View {
             .padding(.top, 17)
         case .done:
             let setup = wizard.summary?.setup ?? SetupOptions()
+            let hasPackages = wizard.summary?.packages.isEmpty == false
             GlassGroup {
                 instruction(1, setup.preferLocalAccount
                     ? "Keep the PC offline and connect the USB drive."
@@ -171,12 +172,14 @@ struct WizardView: View {
                 GroupDivider()
                 instruction(2, "Start the PC and open its boot menu.")
                 GroupDivider()
-                instruction(3, "Select the UEFI USB drive to start Windows Setup.")
+                instruction(3, hasPackages
+                    ? "Boot from the UEFI USB. Leave it in through sign-in."
+                    : "Select the UEFI USB drive to start Windows Setup.")
                 if setup.preferLocalAccount {
                     GroupDivider()
                     instruction(4, "Create your local account before going online.")
                 }
-                if wizard.summary?.packages.isEmpty == false {
+                if hasPackages {
                     GroupDivider()
                     instruction(setup.preferLocalAccount ? 5 : 4, "Open WinBoot Packages on the Windows desktop.")
                 } else if setup.excludeWindowsUpdateDrivers {
