@@ -1,12 +1,38 @@
 import Foundation
 import CryptoKit
 
+struct VerifiedDownload: Sendable {
+    enum Provider: String, Sendable {
+        case microsoft = "Microsoft"
+        case github = "GitHub"
+
+        func accepts(_ url: URL) -> Bool {
+            switch self {
+            case .microsoft: return WindowsRelease.isMicrosoft(url)
+            case .github:
+                guard url.scheme == "https", url.user == nil, url.password == nil,
+                      url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }
+                return host == "github.com" || host == "release-assets.githubusercontent.com"
+            }
+        }
+    }
+
+    let provider: Provider
+    let name: String
+    let url: URL
+    let sha256: String
+    let size: Int64?
+}
+
 private final class DownloadProgress: NSObject, URLSessionDownloadDelegate {
+    let download: VerifiedDownload
     let report: Reporter
     let partial: URL
     let completion: AsyncThrowingStream<Void, Error>.Continuation
 
-    init(partial: URL, completion: AsyncThrowingStream<Void, Error>.Continuation, report: @escaping Reporter) {
+    init(_ download: VerifiedDownload, partial: URL, completion: AsyncThrowingStream<Void, Error>.Continuation,
+         report: @escaping Reporter) {
+        self.download = download
         self.partial = partial
         self.completion = completion
         self.report = report
@@ -15,13 +41,13 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        completionHandler(request.url.map(WindowsRelease.isMicrosoft) == true ? request : nil)
+        completionHandler(request.url.map(download.provider.accepts) == true ? request : nil)
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let response = downloadTask.response as? HTTPURLResponse, response.statusCode == 200,
-              response.url.map(WindowsRelease.isMicrosoft) == true else {
-            completion.finish(throwing: WinBootError("Microsoft couldn’t deliver this download. Try requesting a fresh link."))
+              response.url.map(download.provider.accepts) == true else {
+            completion.finish(throwing: WinBootError("\(download.provider.rawValue) couldn’t deliver \(download.name). Try again later."))
             return
         }
         do {
@@ -38,11 +64,16 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate {
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        let total = totalBytesExpectedToWrite
+        if let limit = download.size, totalBytesWritten > limit {
+            completion.finish(throwing: WinBootError("\(download.name) exceeds the expected download size."))
+            downloadTask.cancel()
+            return
+        }
+        let total = download.size ?? totalBytesExpectedToWrite
         // Don't format byte counts for every network packet.
         let stride: Int64 = 512 * 1024
         guard totalBytesWritten == total || totalBytesWritten / stride != (totalBytesWritten - bytesWritten) / stride else { return }
-        report(JobProgress(title: "Downloading Windows 11",
+        report(JobProgress(title: "Downloading \(download.name)",
                            detail: total > 0 ? "\(byteCount(totalBytesWritten)) of \(byteCount(total))" : byteCount(totalBytesWritten),
                            fraction: total > 0 ? Double(totalBytesWritten) / Double(total) : nil))
     }
@@ -51,16 +82,27 @@ private final class DownloadProgress: NSObject, URLSessionDownloadDelegate {
 enum Transfer {
     static func download(_ release: WindowsRelease, to destination: URL,
                          configuration: URLSessionConfiguration = .ephemeral, report: @escaping Reporter) async throws {
-        report(JobProgress(title: "Downloading Windows 11", detail: "Connecting to Microsoft…"))
+        let request = VerifiedDownload(provider: .microsoft, name: "Windows 11", url: release.url,
+                                       sha256: release.sha256, size: nil)
+        try await download(request, to: destination, configuration: configuration, report: report)
+    }
+
+    @discardableResult
+    static func download(_ request: VerifiedDownload, to destination: URL,
+                         configuration: URLSessionConfiguration = .ephemeral,
+                         report: @escaping Reporter) async throws -> SHA256.Digest {
+        try Task.checkCancellation()
+        guard request.provider.accepts(request.url) else { throw WinBootError("Unexpected download source for \(request.name).") }
+        report(JobProgress(title: "Downloading \(request.name)", detail: "Connecting to \(request.provider.rawValue)…"))
         let file = destination.appendingPathExtension("partial")
         let (completion, continuation) = AsyncThrowingStream<Void, Error>.makeStream()
-        let delegate = DownloadProgress(partial: file, completion: continuation, report: report)
+        let delegate = DownloadProgress(request, partial: file, completion: continuation, report: report)
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         defer {
             session.invalidateAndCancel()
             try? FileManager.default.removeItem(at: file)
         }
-        let task = session.downloadTask(with: release.url)
+        let task = session.downloadTask(with: request.url)
         continuation.onTermination = { @Sendable reason in
             if case .cancelled = reason { task.cancel() }
         }
@@ -68,14 +110,18 @@ enum Transfer {
         for try await _ in completion {}
         try Task.checkCancellation()
         let size = try fileSize(file)
+        guard size > 0, request.size == nil || request.size == size else {
+            throw WinBootError("The download size for \(request.name) is incorrect. The file was discarded.")
+        }
         let hash = try stream(file) { bytes in
-            report(JobProgress(title: "Checking the download", detail: "Comparing Microsoft’s SHA-256 checksum",
+            report(JobProgress(title: "Checking the download", detail: "Checking the SHA-256 checksum for \(request.name)",
                                fraction: Double(bytes) / Double(size)))
         }
-        guard hash.map({ String(format: "%02x", $0) }).joined() == release.sha256 else {
-            throw WinBootError("The ISO doesn’t match Microsoft’s SHA-256 checksum. The download was discarded.")
+        guard hash.map({ String(format: "%02x", $0) }).joined() == request.sha256 else {
+            throw WinBootError("The SHA-256 checksum for \(request.name) didn’t match. The download was discarded.")
         }
         try FileManager.default.moveItem(at: file, to: destination)
+        return hash
     }
 
     static func fileSize(_ url: URL) throws -> Int64 {

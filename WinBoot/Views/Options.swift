@@ -83,18 +83,45 @@ struct SourceOptions: View {
                 }
             }
             GroupDivider()
-            setupToggle(icon: "person.crop.circle", title: "Prefer a local account",
-                        detail: "Ask Windows to skip Microsoft sign-in during setup.",
-                        isOn: $wizard.setup.preferLocalAccount)
-                .accessibilityHint("Keep the PC offline and choose your username and password during Windows Setup.")
-                .help("Ask Windows Setup to skip Microsoft sign-in and network setup. Keep the PC offline until you create your account. Support varies by Windows version.")
-            GroupDivider()
-            setupToggle(icon: "arrow.triangle.2.circlepath", title: "Do not include drivers with Windows Updates",
-                        detail: "Install drivers manually on supported Windows editions.",
-                        isOn: $wizard.setup.excludeWindowsUpdateDrivers)
-                .accessibilityHint("Exclude drivers from routine Windows quality updates. Windows Home may ignore this policy.")
-                .help("Skip driver packages in Windows quality updates. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
+            SetupToggles(setup: $wizard.setup)
         }
+    }
+
+    private func option<Content: View>(icon: String, title: String, value: String,
+                                       @ViewBuilder options: () -> Content) -> some View {
+        Menu(content: options) {
+            DetailRow(icon: icon, title: title) {
+                HStack(spacing: 8) {
+                    Text(value)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+}
+
+struct SetupToggles: View {
+    @Binding var setup: SetupOptions
+
+    var body: some View {
+        setupToggle(icon: "person.crop.circle", title: "Prefer a local account",
+                    detail: "Ask Windows to skip Microsoft sign-in during setup.",
+                    isOn: $setup.preferLocalAccount)
+            .accessibilityHint("Keep the PC offline and choose your username and password during Windows Setup.")
+            .help("Ask Windows Setup to skip Microsoft sign-in and network setup. Keep the PC offline until you create your account. Support varies by Windows version.")
+        GroupDivider()
+        setupToggle(icon: "arrow.triangle.2.circlepath", title: "Do not include drivers with Windows Updates",
+                    detail: "Install drivers manually on supported Windows editions.",
+                    isOn: $setup.excludeWindowsUpdateDrivers)
+            .accessibilityHint("Exclude drivers from routine Windows quality updates. Windows Home may ignore this policy.")
+            .help("Skip driver packages in Windows quality updates. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
     }
 
     private func setupToggle(icon: String, title: String, detail: String, isOn: Binding<Bool>) -> some View {
@@ -118,25 +145,6 @@ struct SourceOptions: View {
         .toggleStyle(.switch)
         .frame(height: 62)
         .accessibilityLabel(title)
-    }
-
-    private func option<Content: View>(icon: String, title: String, value: String,
-                                       @ViewBuilder options: () -> Content) -> some View {
-        Menu(content: options) {
-            DetailRow(icon: icon, title: title) {
-                HStack(spacing: 8) {
-                    Text(value)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                }
-            }
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(title)
-        .accessibilityValue(value)
     }
 }
 
@@ -214,19 +222,21 @@ struct HelpView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("What you’ll need")
                 .font(.title2.bold())
             requirement("externaldrive", "A USB flash drive",
                         "Use a removable drive with 16 GB or more. Back up every partition first. WinBoot erases the entire drive.")
             requirement("desktopcomputer", "A compatible PC",
-                        "Choose x64 for Intel or AMD PCs. Choose Arm64 for Windows on Arm. Some Arm PCs need additional drivers from the manufacturer.")
+                        "Choose x64 for Intel or AMD PCs and Arm64 for Windows on Arm. Some Arm PCs need extra drivers from the manufacturer.")
             requirement("arrow.down.circle", "Windows 11",
                         "Allow about 20 GB of free space on this Mac. WinBoot verifies Microsoft downloads. To use an ISO you already trust, choose it from the Source menu.")
             requirement("person.crop.circle", "Local account setup",
-                        "Turn on “Prefer a local account” and keep the PC offline until you create your account. Some Windows versions may still require Microsoft sign-in. WinBoot saves no passwords on the USB.")
+                        "Turn on “Prefer a local account” and stay offline until you create it. Some versions still require Microsoft sign-in. WinBoot saves no passwords on the USB.")
             requirement("arrow.triangle.2.circlepath", "Driver updates",
                         "Exclude driver packages from Windows quality updates to install them yourself. Windows Home may ignore this policy. Setup, feature upgrades and some security updates can still install drivers.")
+            requirement("shippingbox", "Optional driver tools",
+                        "Open Settings → Packages on the first screen. WinBoot downloads the tools you select. After setup, open WinBoot Packages on the Windows desktop. Only run apps you trust.")
             Text("You’ll need a Windows license to activate Windows on your PC.")
                 .foregroundStyle(.secondary)
             HStack {
@@ -238,7 +248,7 @@ struct HelpView: View {
             }
         }
         .padding(26)
-        .frame(width: 446)
+        .frame(width: 508)
         .fixedSize(horizontal: false, vertical: true)
     }
 

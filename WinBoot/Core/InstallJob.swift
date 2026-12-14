@@ -10,6 +10,12 @@ struct InstallerSummary: Sendable {
     let requiredSpace: Int64
     let version: String?
     let setup: SetupOptions
+    let packages: [DriverPackage]
+}
+
+struct PackageError: LocalizedError {
+    let detail: String
+    var errorDescription: String? { detail }
 }
 
 /// Owns the private working directory and read-only disk image from download
@@ -20,7 +26,8 @@ actor InstallJob {
     private var mount: URL?
     private var installer: Installer?
 
-    func prepare(_ source: InstallSource, setup: SetupOptions = SetupOptions(), report: @escaping Reporter) async throws -> InstallerSummary {
+    func prepare(_ source: InstallSource, setup: SetupOptions = SetupOptions(), packages: [DriverPackage] = [],
+                 report: @escaping Reporter) async throws -> InstallerSummary {
         let fm = FileManager.default
         try fm.createDirectory(at: workspace, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         let iso = workspace.appending(path: "Windows.iso")
@@ -60,12 +67,19 @@ actor InstallJob {
         guard let helper = Bundle.main.url(forAuxiliaryExecutable: "wimlib-imagex") else {
             throw WinBootError("The Windows image tool is missing from this copy of WinBoot.")
         }
-        let result = try Installer.inspect(at: root, scratch: workspace, helper: helper, expected: expected,
-                                           setup: setup, report: report)
+        let base = try Installer.inspect(at: root, scratch: workspace, helper: helper, expected: expected,
+                                         setup: setup, report: report)
+        let result: Installer
+        do {
+            result = try await base.addingPackages(packages, in: workspace, report: report)
+        } catch {
+            try Task.checkCancellation()
+            throw PackageError(detail: error.localizedDescription)
+        }
         try Task.checkCancellation()
         installer = result
         return InstallerSummary(architecture: result.architecture, requiredSpace: result.requiredSpace,
-                                version: version, setup: setup)
+                                version: version, setup: setup, packages: packages)
     }
 
     func create(on drive: USBDrive, report: @escaping Reporter) throws -> Bool {

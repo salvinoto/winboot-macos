@@ -5,6 +5,7 @@ struct InstallFile: Sendable {
     let original: URL
     let relativePath: String
     let size: Int64
+    var verifiedHash: SHA256.Digest?
 }
 
 struct SetupOptions: Sendable, Equatable {
@@ -19,44 +20,54 @@ struct Installer: Sendable {
     var bytes: Int64 { files.reduce(0) { $0 + $1.size } }
     var requiredSpace: Int64 { bytes + 128 * 1024 * 1024 + Int64(files.count) * 32768 }
 
-    static func inspect(at root: URL, scratch: URL, helper: URL, expected: Architecture?,
-                        setup: SetupOptions = SetupOptions(),
-                        maxFileSize: Int64 = fatLimit, report: @escaping Reporter) throws -> Installer {
-        report(JobProgress(title: "Checking the installer", detail: "Looking for Windows Setup and UEFI boot files…"))
+    /// ISO contents and unpacked tools must both be safe to copy to FAT32.
+    static func scanFiles(at root: URL, source: String) throws -> (files: [InstallFile], names: Set<String>) {
         let fm = FileManager.default
         var failure: Error?
         let properties: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         guard let items = fm.enumerator(at: root, includingPropertiesForKeys: Array(properties),
                                         errorHandler: { _, error in failure = error; return false }) else {
-            throw WinBootError("The Windows ISO couldn’t be read.")
+            throw WinBootError("WinBoot couldn’t read \(source).")
         }
         var files: [InstallFile] = []
         var seen = Set<String>()
-        var image: InstallFile?
         for case let url as URL in items {
             try Task.checkCancellation()
             let metadata = try url.resourceValues(forKeys: properties)
-            guard metadata.isSymbolicLink != true else { throw WinBootError("The ISO contains an unexpected symbolic link.") }
+            guard metadata.isSymbolicLink != true else { throw WinBootError("Unexpected symbolic link in \(source).") }
             let path = url.pathComponents.suffix(items.level).joined(separator: "/")
             let key = path.lowercased()
             guard !path.isEmpty, !path.contains("\\"), !path.contains(":"),
                   !path.split(separator: "/").contains(".."), seen.insert(key).inserted else {
-                throw WinBootError("The ISO contains an invalid or duplicate file name.")
+                throw WinBootError("Invalid or duplicate file name in \(source).")
             }
             if metadata.isDirectory == true { continue }
             guard metadata.isRegularFile == true, let length = metadata.fileSize else {
-                throw WinBootError("Can’t read \(path) in this ISO.")
+                throw WinBootError("Can’t read \(path) in \(source).")
             }
-            let item = InstallFile(original: url, relativePath: path, size: Int64(length))
+            files.append(InstallFile(original: url, relativePath: path, size: Int64(length)))
+        }
+        if let failure { throw failure }
+        return (files, seen)
+    }
+
+    static func inspect(at root: URL, scratch: URL, helper: URL, expected: Architecture?,
+                        setup: SetupOptions = SetupOptions(),
+                        maxFileSize: Int64 = fatLimit, report: @escaping Reporter) throws -> Installer {
+        report(JobProgress(title: "Checking the installer", detail: "Looking for Windows Setup and UEFI boot files…"))
+        let (contents, seen) = try scanFiles(at: root, source: "the Windows ISO")
+        var files: [InstallFile] = []
+        var image: InstallFile?
+        for item in contents {
+            let key = item.relativePath.lowercased()
             if ["sources/install.wim", "sources/install.esd"].contains(key) {
                 guard image == nil else { throw WinBootError("There are multiple installation images in this ISO.") }
                 image = item
             } else {
-                guard item.size <= fatLimit else { throw WinBootError("\(path) is too large for FAT32.") }
+                guard item.size <= fatLimit else { throw WinBootError("\(item.relativePath) is too large for FAT32.") }
                 files.append(item)
             }
         }
-        if let failure { throw failure }
         let names = Set(files.filter { $0.size > 0 }.map { $0.relativePath.lowercased() })
         guard let image, image.size > 0, names.contains("sources/boot.wim"), names.contains("setup.exe"),
               let architecture = Architecture.allCases.first(where: { names.contains("efi/boot/" + $0.loader) }),
@@ -175,6 +186,9 @@ struct Installer: Sendable {
             guard try Transfer.fileSize(file.original) == file.size else {
                 throw WinBootError("The Windows files changed after preparation. Choose the installer again.")
             }
+            if let expected = file.verifiedHash, try Transfer.stream(file.original, progress: { _ in }) != expected {
+                throw WinBootError("\(file.original.lastPathComponent) changed after verification. Prepare the packages again.")
+            }
         }
     }
 
@@ -198,6 +212,9 @@ struct Installer: Sendable {
             let hash = try Transfer.stream(file.original, to: target) { bytes in
                 report(JobProgress(title: "Creating the installer", detail: "\(byteCount(written + bytes)) of \(byteCount(total))",
                                    fraction: Double(written + bytes) / Double(total)))
+            }
+            if let expected = file.verifiedHash, hash != expected {
+                throw WinBootError("The package file \(file.original.lastPathComponent) changed during the copy.")
             }
             checksums.append(hash)
             written += file.size

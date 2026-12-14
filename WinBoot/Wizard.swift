@@ -23,9 +23,15 @@ final class Wizard {
 
     var screen = Screen.setup
     var language = "English"
-    var architecture = Architecture.x64
+    var architecture = Architecture.x64 {
+        didSet { checkPackageCompatibility() }
+    }
     var setup = SetupOptions()
-    var iso: URL?
+    var iso: URL? {
+        didSet { checkPackageCompatibility() }
+    }
+    var packages = Set<DriverPackage>()
+    var showSettings = false
     var devices: [USBDrive] = []
     var selected: USBDrive?
     var scanError: String?
@@ -41,6 +47,18 @@ final class Wizard {
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var job: InstallJob?
     var hasWork: Bool { work != nil || job != nil }
+
+    // Local ISO architecture is determined from the boot loader during preparation.
+    var targetArchitecture: Architecture? { iso == nil ? architecture : nil }
+
+    private func checkPackageCompatibility() {
+        guard let targetArchitecture else { return }
+        let removed = packages.filter { $0.asset(for: targetArchitecture) == nil }
+        guard !removed.isEmpty else { return }
+        packages.subtract(removed)
+        problem = Problem(title: "Some packages require x64 Windows",
+                          detail: "WinBoot removed \(removed.map(\.name).sorted().joined(separator: ", ")) from this Arm64 installer.")
+    }
 
     func chooseFile() {
         let panel = NSOpenPanel()
@@ -123,6 +141,7 @@ final class Wizard {
         self.job = job
         let local = iso
         let options = setup
+        let selection = DriverPackage.catalog.filter(packages.contains)
         if let local {
             progress = JobProgress(title: "Reading the ISO", detail: local.lastPathComponent)
         } else {
@@ -143,7 +162,7 @@ final class Wizard {
                     let release = try await catalog.resolve(architecture: architecture, language: language)
                     source = .download(release, architecture)
                 }
-                let info = try await job.prepare(source, setup: options, report: report)
+                let info = try await job.prepare(source, setup: options, packages: selection, report: report)
                 try Task.checkCancellation()
                 summary = info
                 guard let selected, fits(selected) else {
@@ -166,8 +185,12 @@ final class Wizard {
                 }
             } catch {
                 if !Task.isCancelled {
-                    problem = Problem(title: "Couldn’t prepare Windows 11", detail: error.localizedDescription,
-                                      offerISO: local == nil)
+                    if error is PackageError {
+                        problem = Problem(title: "Couldn’t prepare the packages", detail: error.localizedDescription)
+                    } else {
+                        problem = Problem(title: "Couldn’t prepare Windows 11", detail: error.localizedDescription,
+                                          offerISO: local == nil)
+                    }
                 }
                 await clean(job)
                 summary = nil
@@ -227,6 +250,7 @@ final class Wizard {
         guard screen == .done else { return }
         selected = nil
         summary = nil
+        packages.removeAll()
         screen = .setup
     }
 }

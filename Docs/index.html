@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>WinBoot for Mac — Create a bootable Windows 11 USB</title>
-  <meta name="description" content="Make a bootable Windows 11 USB for your PC on a Mac. Download Windows directly from Microsoft or choose an ISO. Free for Apple silicon and Intel Macs.">
+  <meta name="description" content="Create a Windows 11 USB on an Apple silicon or Intel Mac. Download Windows from Microsoft or use an ISO, and choose optional driver tools for your PC.">
   <meta property="og:title" content="WinBoot for Mac">
-  <meta property="og:description" content="Create a bootable Windows 11 USB for your PC, right on your Mac.">
+  <meta property="og:description" content="Create a Windows 11 USB on your Mac and have your choice of driver tools ready on the Windows desktop.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://salvinoto.github.io/winboot-macos/WinBoot-light.png">
   <link rel="icon" href="images/app-icon.png" type="image/png">
@@ -61,7 +61,7 @@
       <div class="wrap">
         <div class="intro">
           <h1 id="title">Create a bootable<br>Windows 11 USB<br><span>on your Mac.</span></h1>
-          <p>WinBoot turns a flash drive into an installer for your PC. Download Windows directly from Microsoft or use your own ISO.</p>
+          <p>Download Windows from Microsoft or use your own ISO. Choose optional driver tools to have them ready on your PC after setup.</p>
           <div class="actions">
             <a class="download" href="https://github.com/salvinoto/winboot-macos/releases/latest/download/WinBoot.dmg">
               <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>
@@ -78,7 +78,7 @@
           <picture>
             <source media="(prefers-color-scheme: dark)" srcset="images/setup-dark.webp">
             <img src="images/setup-light.webp" width="1452" height="1532" fetchpriority="high"
-              alt="WinBoot setup with “Do not include drivers with Windows Updates” on and “Prefer a local account” off.">
+              alt="WinBoot setup with two packages selected in Settings and drivers excluded from Windows quality updates.">
           </picture>
         </a>
       </div>
@@ -90,16 +90,15 @@
           <path d="M9 23H8a6.3 6.3 0 0 1-1-12.5 9.1 9.1 0 0 1 17.6.9A5.9 5.9 0 0 1 24 23h-1"/>
           <path d="M16 14v14m-5-5 5 5 5-5"/>
         </svg>
-        <h2>Direct from Microsoft</h2>
-        <p>Choose your language and get the latest Windows 11 ISO right in WinBoot.</p>
+        <h2>Windows 11 for your PC</h2>
+        <p>Choose your language and download the latest x64 or Arm64 ISO directly from Microsoft.</p>
       </div>
       <div>
         <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
-          <rect x="6" y="6" width="20" height="20" rx="4"/><rect x="11" y="11" width="10" height="10" rx="1.7"/>
-          <path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4"/>
+          <path d="M16 2.5 28.5 9v14L16 29.5 3.5 23V9L16 2.5ZM3.5 9 16 15.5 28.5 9M16 15.5v14M10 5.7 22.5 12v5"/>
         </svg>
-        <h2>x64 and Arm64</h2>
-        <p>Make an installer for an Intel, AMD or Arm PC, whichever Mac you use.</p>
+        <h2>Optional driver tools</h2>
+        <p>Choose portable apps in Settings → Packages. You decide when to open them and install drivers.</p>
       </div>
       <div>
         <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
@@ -115,7 +114,7 @@
           <path d="m10.9 15.9 3.6 3.6 6.9-7.2"/>
         </svg>
         <h2>Built-in verification</h2>
-        <p>WinBoot checks Microsoft downloads and verifies the files on your USB drive.</p>
+        <p>WinBoot checks Microsoft and package downloads with SHA-256, then verifies the files on your USB.</p>
       </div>
     </section>
 
@@ -125,21 +124,32 @@
           <h2 id="how-title">How it works</h2>
           <ol>
             <li>
+              <h3>Choose Windows and optional tools</h3>
+              <p>Choose a Windows 11 source. To add driver tools, click the gear in the top-right corner, open <strong>Packages</strong> and select the apps you want.</p>
+            </li>
+            <li>
               <h3>Choose your USB drive</h3>
-              <p>Pick a Windows source in WinBoot, then select a removable drive with at least 16 GB. Back it up first. WinBoot erases every partition.</p>
+              <p>Back up a removable flash drive with at least 16 GB. Click <strong>Continue</strong> and select the drive. WinBoot erases every partition.</p>
             </li>
             <li>
               <h3>Review and create</h3>
-              <p>Check the drive name and capacity, then confirm <strong>Erase and Create</strong>. WinBoot prepares the installer and verifies the copied files.</p>
+              <p>Check the drive, setup options and selected packages, then confirm <strong>Erase and Create</strong>. Wait for WinBoot to verify the USB.</p>
             </li>
             <li>
               <h3>Start your PC from the USB</h3>
-              <p>Once WinBoot says the drive is ready, eject it and connect it to your PC. Select the UEFI USB entry in the boot menu to start Windows Setup.</p>
+              <p>Connect the USB to your PC and choose its UEFI entry in the boot menu. After Windows Setup, look for your tools in <strong>WinBoot Packages</strong> on the desktop.</p>
             </li>
           </ol>
         </div>
         <div class="preview" aria-live="polite">
-          <a class="screenshot" href="images/drives-light.webp" data-caption="USB drive">
+          <a class="screenshot" href="images/packages-light.webp" data-caption="Packages">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="images/packages-dark.webp">
+              <img src="images/packages-light.webp" loading="lazy" width="1452" height="1532"
+                alt="Settings → Packages with DYDUŚ and UniGetUI selected, plus Driver Buddy and TinyNvidiaUpdateChecker.">
+            </picture>
+          </a>
+          <a class="screenshot" href="images/drives-light.webp" data-caption="USB drive" hidden>
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="images/drives-dark.webp">
               <img src="images/drives-light.webp" loading="lazy" width="1452" height="1532"
@@ -150,14 +160,14 @@
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="images/review-dark.webp">
               <img src="images/review-light.webp" loading="lazy" width="1452" height="1532"
-                alt="WinBoot review showing the selected USB drive, default account setup and drivers excluded from quality updates.">
+                alt="WinBoot review showing the USB drive, driver update policy and two packages, DYDUŚ and UniGetUI.">
             </picture>
           </a>
           <a class="screenshot" href="images/done-light.webp" data-caption="USB ready" hidden>
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="images/done-dark.webp">
               <img src="images/done-light.webp" loading="lazy" width="1452" height="1532"
-                alt="WinBoot confirms the USB is ready and reminds you to install your preferred drivers after Windows Setup.">
+                alt="WinBoot confirms the USB is ready and explains where to find WinBoot Packages on the Windows desktop.">
             </picture>
           </a>
         </div>
@@ -179,6 +189,14 @@
         <p>Match the processor in the PC where you’ll install Windows. Choose x64 for Intel or AMD and Arm64 for a Windows on Arm PC. Some Arm devices need additional drivers from the manufacturer.</p>
       </details>
       <details>
+        <summary>Which driver tools can I add?<svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <p>On x64 PCs, choose DYDUŚ, UniGetUI, Driver Buddy or TinyNvidiaUpdateChecker. UniGetUI also supports Arm64. These tools are optional and require a download, even with a local ISO. See the <a href="https://github.com/salvinoto/winboot-macos#optional-driver-tools">package guide</a> for requirements and signatures.</p>
+      </details>
+      <details>
+        <summary>Will WinBoot install drivers automatically?<svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <p>No. The selected tools appear in <strong>WinBoot Packages</strong> after a clean Windows installation. Open a tool when you’re ready to review drivers. These apps can’t supply missing drivers during Windows Setup. WinBoot checks each download against a pinned hash. Only run apps you trust, especially those marked <strong>Unsigned</strong>.</p>
+      </details>
+      <details>
         <summary>Can I use an ISO I already have?<svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
         <p>Yes. Open <strong>Source</strong> and select <strong>Choose ISO File</strong>. Use a Windows 11 ISO you trust. WinBoot checks its installer structure and detects the processor type. Only downloads from Microsoft get checked against Microsoft’s checksum.</p>
       </details>
@@ -192,7 +210,7 @@
       <div class="wrap">
         <img src="images/app-icon.png" alt="" width="88" height="88">
         <h2 id="download-title">Get WinBoot for Mac</h2>
-        <p>One download for Apple silicon and Intel Macs running macOS 26 or later.</p>
+        <p>WinBoot 1.3 supports Apple silicon and Intel Macs running macOS 26 or later.</p>
         <a class="download" href="https://github.com/salvinoto/winboot-macos/releases/latest/download/WinBoot.dmg">
           <svg class="icon" aria-hidden="true"><use href="#apple"/></svg>
           Download for Mac
