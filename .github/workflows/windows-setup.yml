@@ -1,0 +1,64 @@
+name: Verify Windows Setup
+
+on:
+  pull_request:
+    paths:
+      - 'WinBoot/Core/**'
+      - 'WinBoot/Resources/*.ps1'
+      - 'Tests/**'
+      - 'Scripts/check.sh'
+      - '.github/workflows/windows-setup.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the installer and export the simulated USB
+        run: Scripts/check.sh
+        env:
+          WINBOOT_SETUP_FIXTURE: ${{ runner.temp }}/SetupFixture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup-fixture
+          path: ${{ runner.temp }}/SetupFixture
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    needs: media
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: setup-fixture
+          path: ${{ runner.temp }}/SetupFixture
+      - name: Verify first sign-in and USB recovery in Windows PowerShell
+        run: ./Tests/CheckSetup.ps1 "$env:RUNNER_TEMP\SetupFixture" "$env:RUNNER_TEMP\Scratch"
+      - name: Verify that local Group Policy restores the driver exclusion
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Requires a disposable GitHub VM' }
+          $answer = [xml]::new()
+          $answer.Load("$env:RUNNER_TEMP\SetupFixture\Autounattend.xml")
+          & ([scriptblock]::Create($answer.unattend.Extensions.DriverPolicy))
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+          $name = 'ExcludeWUDriversInQualityUpdate'
+          if ((Get-ItemPropertyValue $key $name) -ne 1) { throw 'Missing live policy' }
+          # A direct registry write alone cannot pass this check.
+          Remove-ItemProperty -LiteralPath $key -Name $name
+          gpupdate.exe /target:computer /force /wait:-1
+          if ($LASTEXITCODE -ne 0) { throw 'Computer policy refresh failed' }
+          if ((Get-ItemPropertyValue $key $name) -ne 1) { throw 'Local policy did not persist' }

@@ -97,7 +97,20 @@ struct Checks {
         print("PASS  Download, progress and rejection of a mismatched SHA-256")
     }
 
-    static func checkPackages(in folder: URL) async throws {
+    static var mockConfig: URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockISO.self]
+        return config
+    }
+
+    static func fixture(bytes: Int64 = Int64(MockISO.data.count), hash: String? = nil) -> DriverPackage {
+        let digest = hash ?? SHA256.hash(data: MockISO.data).map { String(format: "%02x", $0) }.joined()
+        let asset = DriverPackage.Asset(filename: "Test.exe", bytes: bytes, sha256: digest)
+        return DriverPackage(name: "Test", version: "1", repository: "example/fixture", summary: "",
+                             instructions: "Test guide", unsigned: true, x64: asset, arm64: asset)
+    }
+
+    static func checkPackages(in folder: URL, source: URL, helper: URL) async throws {
         let github = VerifiedDownload.Provider.github
         for url in ["https://github.com/a", "https://release-assets.githubusercontent.com/a"] {
             try check(github.accepts(URL(string: url)!) && !WindowsRelease.isMicrosoft(URL(string: url)!),
@@ -107,68 +120,64 @@ struct Checks {
                     "https://github.com:8080/a", "https://raw.githubusercontent.com/a", "https://microsoft.com/a"] {
             try check(!github.accepts(URL(string: url)!), "Invalid package redirect allowed")
         }
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [MockISO.self]
-        let digest = SHA256.hash(data: MockISO.data).map { String(format: "%02x", $0) }.joined()
-        let size = Int64(MockISO.data.count)
-        func fixture(bytes: Int64, hash: String) -> DriverPackage {
-            DriverPackage(name: "Test", version: "1", repository: "example/fixture", summary: "",
-                          instructions: "Test guide", unsigned: true,
-                          x64: .init(filename: "Test.exe", bytes: bytes, sha256: hash))
-        }
-        let good = fixture(bytes: size, hash: digest)
-        let base = Installer(files: [], architecture: .x64)
-        let arm = Installer(files: [], architecture: .arm64)
-        let path = "sources/$OEM$/$1/Users/Default/Desktop/WinBoot Packages"
-        let existing = InstallFile(original: folder, relativePath: path.uppercased() + "/Other.dll", size: 1)
-        let conflict = Installer(files: [existing], architecture: .x64)
-        let loaders = Architecture.allCases.map { InstallFile(original: folder, relativePath: "EFI/BOOT/" + $0.loader, size: 1) }
-        let mixed = Installer(files: loaders, architecture: .x64)
+        let fm = FileManager.default
+        let good = fixture()
         let file = folder.appending(path: "Test.exe")
-        for (source, package, reason) in [(arm, good, "x64 Windows"), (conflict, good, "already uses"),
-                                          (mixed, good, "multiple PC architectures"),
-                                          (base, fixture(bytes: size + 1, hash: digest), "size"),
-                                          (base, fixture(bytes: size, hash: String(repeating: "0", count: 64)), "SHA-256")] {
-            do {
-                _ = try await source.addingPackages([package], in: folder, configuration: config, report: { _ in })
-                throw WinBootError("Package validation failed open")
-            } catch let error as WinBootError where error.message.contains(reason) {}
-            try check(!FileManager.default.fileExists(atPath: file.path) &&
-                      !FileManager.default.fileExists(atPath: file.path + ".partial"), "Rejected package was kept")
+        func prepare(_ packages: [DriverPackage]) async throws -> Installer {
+            try await Installer.inspect(at: source, scratch: folder, helper: helper, expected: nil,
+                                        packages: packages, configuration: mockConfig, report: { _ in })
         }
-        let empty = try await base.addingPackages([], in: folder, configuration: config, report: { _ in })
-        try check(empty.files.isEmpty, "Packages added without consent")
-        let installer = try await base.addingPackages([good], in: folder, configuration: config, report: { _ in })
-        try check(installer.files.map(\.relativePath) == [path + "/Test.exe", path + "/Read me.txt"],
-                  "Unexpected package layout or unattended commands")
+        func rejected(_ package: DriverPackage, reason: String) async throws {
+            do {
+                _ = try await prepare([package])
+                throw WinBootError("Package validation failed open")
+            } catch let error as PackageError where error.detail.contains(reason) {}
+            try check(!fm.fileExists(atPath: file.path) && !fm.fileExists(atPath: file.path + ".partial"),
+                      "Rejected package was kept")
+        }
+        let arm = source.appending(path: "efi/boot/bootaa64.efi")
+        let x64 = source.appending(path: "efi/boot/bootx64.efi")
+        try fm.moveItem(at: x64, to: arm)
+        try await rejected(DriverPackage.catalog[0], reason: "x64 Windows")
+        try fm.copyItem(at: arm, to: x64)
+        try await rejected(good, reason: "multiple PC architectures")
+        try fm.removeItem(at: arm)
+        for path in ["$Oem$", "sources/$OEM$"] {
+            let conflict = source.appending(path: path)
+            try fm.createDirectory(at: conflict, withIntermediateDirectories: false)
+            try await rejected(good, reason: "$OEM$")
+            try fm.removeItem(at: conflict)
+        }
+        try await rejected(fixture(bytes: good.x64.bytes + 1), reason: "size")
+        try await rejected(fixture(hash: String(repeating: "0", count: 64)), reason: "SHA-256")
+        let base = try await prepare([])
+        try check(!base.files.contains { $0.relativePath.contains("$OEM$") }, "Packages added without consent")
+        let installer = try await prepare([good])
+        let path = "$OEM$/$1/WinBoot Packages"
+        let files = installer.files.filter { $0.relativePath.hasPrefix("$OEM$") }
+        try check(files.map(\.relativePath) == [path + "/Test.exe", path + "/Read me.txt", path + "/WinBoot.json"],
+                  "Unexpected package layout")
         let guide = try String(contentsOf: folder.appending(path: "Read me.txt"), encoding: .utf8)
-        try check(guide.contains(digest) && guide.contains(good.instructions) && !guide.contains("UniGetUI"),
+        try check(guide.contains(good.x64.sha256) && guide.contains(good.instructions) && !guide.contains("UniGetUI"),
                   "Package instructions must match the selection")
-        try check(installer.requiredSpace > base.requiredSpace + size, "Package sizes missing from drive preflight")
+        try check(installer.requiredSpace > base.requiredSpace + good.x64.bytes, "Package sizes missing from drive preflight")
         try installer.checkSources()
         try Data(repeating: 0, count: MockISO.data.count).write(to: file)
         try mustFail("Same-size change in verified package accepted") { try installer.checkSources() }
-        print("PASS  Package sources, opt-in, architecture, collisions, checksum, size, desktop layout and tamper checks")
+        print("PASS  Package sources, opt-in, architecture, OEM collisions, checksum, size, layout and tamper checks")
     }
 
-    static func validateAnswer(_ file: URL, processor: String, setup: SetupOptions) throws {
+    static func validateAnswer(_ file: URL, processor: String, setup: SetupOptions, manifest: URL? = nil) throws {
         let document = try XMLDocument(contentsOf: file, options: [.nodeLoadExternalEntitiesNever])
         guard let root = document.rootElement(), root.name == "unattend",
               root.uri == "urn:schemas-microsoft-com:unattend" else {
             throw WinBootError("Invalid Windows answer file")
         }
+        let drivers = setup.excludeWindowsUpdateDrivers
+        let firstLogon = drivers || manifest != nil
         var passes = [("windowsPE", "Microsoft-Windows-Setup")]
-        var expected = ["UseConfigurationSet": ("component", "false")]
-        if setup.excludeWindowsUpdateDrivers {
-            passes.append(("specialize", "Microsoft-Windows-Deployment"))
-            expected["Order"] = ("RunSynchronousCommand", "1")
-            expected["Path"] = ("RunSynchronousCommand", #"%SystemRoot%\System32\reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f"#)
-        }
-        if setup.preferLocalAccount {
-            passes.append(("oobeSystem", "Microsoft-Windows-Shell-Setup"))
-            expected["HideOnlineAccountScreens"] = ("OOBE", "true")
-            expected["HideWirelessSetupInOOBE"] = ("OOBE", "true")
-        }
+        if drivers { passes.append(("specialize", "Microsoft-Windows-Deployment")) }
+        if setup.preferLocalAccount || firstLogon { passes.append(("oobeSystem", "Microsoft-Windows-Shell-Setup")) }
         let components = try root.nodes(forXPath: "./*[local-name()='settings']/*[local-name()='component']") as? [XMLElement] ?? []
         try check(components.count == passes.count, "Unexpected number of setup components")
         for (element, (pass, name)) in zip(components, passes) {
@@ -176,19 +185,59 @@ struct Checks {
                       element.attribute(forName: "name")?.stringValue == name &&
                       element.attribute(forName: "processorArchitecture")?.stringValue == processor,
                       "Wrong Windows pass, component or architecture")
-            if pass == "specialize" {
-                let actions = try element.nodes(forXPath: "./*[local-name()='RunSynchronous']/*[local-name()='RunSynchronousCommand']/@*[local-name()='action']")
-                try check(actions.count == 1 && actions[0].uri == "http://schemas.microsoft.com/WMIConfig/2002/State" &&
-                          actions[0].stringValue == "add", "Missing Windows Setup command action")
-            }
+            let actions = try element.nodes(forXPath: ".//@*[local-name()='action']")
+            let count = pass == "specialize" ? 2 : (pass == "oobeSystem" && firstLogon ? 1 : 0)
+            try check(actions.count == count && actions.allSatisfy {
+                $0.uri == "http://schemas.microsoft.com/WMIConfig/2002/State" && $0.stringValue == "add"
+            }, "Missing Windows Setup command action")
         }
-        let leaves = try root.nodes(forXPath: ".//*[not(*)]")
-        try check(leaves.count == expected.count && Set(leaves.compactMap(\.name)) == Set(expected.keys),
-                  "The answer file must contain only the requested settings")
-        for leaf in leaves {
-            let setting = expected[leaf.name ?? ""]
-            try check(leaf.parent?.name == setting?.0 && leaf.stringValue == setting?.1, "Unexpected answer value")
+
+        func values(_ path: String) throws -> [String] {
+            let xpath = path.split(separator: "/").map { "/*[local-name()='\($0)']" }.joined()
+            return try root.nodes(forXPath: "." + xpath).compactMap(\.stringValue)
         }
+        let componentsPath = "settings/component/"
+        try check(try values(componentsPath + "UseConfigurationSet") == [String(manifest != nil)],
+                  "Only package selections should enable the root configuration set")
+        for screen in ["HideOnlineAccountScreens", "HideWirelessSetupInOOBE"] {
+            try check(try values(componentsPath + "OOBE/" + screen) == (setup.preferLocalAccount ? ["true"] : []),
+                      "Unexpected local account setting")
+        }
+        let specialize = componentsPath + "RunSynchronous/RunSynchronousCommand/"
+        let login = componentsPath + "FirstLogonCommands/SynchronousCommand/"
+        let paths = try values(specialize + "Path")
+        let commands = try values(login + "CommandLine")
+        try check(try values(specialize + "Order") == (drivers ? ["1", "2"] : []), "Wrong specialize order")
+        try check(try values(login + "Order") == (firstLogon ? ["1"] : []), "Wrong first-logon order")
+        try check(paths.count == (drivers ? 2 : 0) && paths.allSatisfy { $0.utf16.count <= 259 },
+                  "Invalid RunSynchronous command count or length")
+        try check(commands.count == (firstLogon ? 1 : 0) && commands.allSatisfy { $0.utf16.count <= 1024 },
+                  "First-logon tasks must share a single valid command")
+        let policy = try values("Extensions/DriverPolicy")
+        let copy = try values("Extensions/CopyPackages")
+        try check(policy.count == (drivers ? 1 : 0) && copy.count == (manifest == nil ? 0 : 1),
+                  "Included an unrequested setup script")
+        if drivers {
+            let reg = #"%SystemRoot%\System32\reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f"#
+            try check(paths[0] == reg && paths[1].contains("Extensions.DriverPolicy") && !paths[1].contains("CopyPackages"),
+                      "Driver policy must apply before sign-in without copying to the SYSTEM desktop")
+            try check(policy[0].contains("ExcludeWUDriversInQualityUpdate") &&
+                      policy[0].contains("OpenLocalMachineGPO(1)") && policy[0].contains("GetRegistryKey(2,") &&
+                      policy[0].contains("policy.Save(true, true,"), "Missing computer GPO save")
+        }
+        if let command = commands.first {
+            try check(command.contains("Extensions.DriverPolicy") == drivers &&
+                      command.contains("Extensions.CopyPackages") == (manifest != nil) &&
+                      command.contains("WinBoot.log"), "Wrong first-logon tasks")
+        }
+        if let manifest {
+            let hash = try Transfer.stream(manifest) { _ in }.map { String(format: "%02x", $0) }.joined()
+            try check(commands[0].contains("'\(hash)'") && copy[0].contains("DesktopDirectory") &&
+                      copy[0].contains("$OEM$/$1/WinBoot Packages"), "Desktop copy isn't bound to the selected package set")
+        }
+        let leaves = try root.nodes(forXPath: "./*[local-name()='settings']//*[not(*)]")
+        try check(leaves.count == 1 + (drivers ? 4 : 0) + (setup.preferLocalAccount ? 2 : 0) + (firstLogon ? 2 : 0),
+                  "Unexpected setup settings")
     }
 
     static func exerciseFiles(in temp: URL, helper: URL, diskImage: Bool, livePackages: Bool) async throws {
@@ -206,17 +255,27 @@ struct Checks {
                                    "Test", "--compress=none", "--check"])
         try Data("test boot image".utf8).write(to: source.appending(path: "sources/boot.wim"))
         try Data("test setup".utf8).write(to: source.appending(path: "setup.exe"))
-        func inspect(_ arch: Architecture, setup: SetupOptions = SetupOptions(), limit: Int64 = Installer.fatLimit) throws -> Installer {
-            try Installer.inspect(at: source, scratch: parts, helper: helper, expected: arch,
-                                  setup: setup, maxFileSize: limit, report: { _ in })
+        func inspect(_ arch: Architecture, setup: SetupOptions = SetupOptions(), packages: [DriverPackage] = [],
+                     scratch: URL = parts, live: Bool = false, limit: Int64 = Installer.fatLimit) async throws -> Installer {
+            try await Installer.inspect(at: source, scratch: scratch, helper: helper, expected: arch,
+                                        setup: setup, packages: packages, configuration: live ? .ephemeral : mockConfig,
+                                        maxFileSize: limit, report: { _ in })
         }
-        try mustFail("Missing loader accepted") { _ = try inspect(.x64) }
+        func reject(_ reason: String, arch: Architecture = .x64, setup: SetupOptions = SetupOptions(),
+                    packages: [DriverPackage] = []) async throws {
+            do { _ = try await inspect(arch, setup: setup, packages: packages) } catch is WinBootError { return }
+            throw WinBootError(reason)
+        }
+        try await reject("Missing loader accepted")
         try Data("test loader".utf8).write(to: source.appending(path: "efi/boot/bootx64.efi"))
-        try mustFail("Wrong architecture accepted") { _ = try inspect(.arm64) }
+        try await reject("Wrong architecture accepted", arch: .arm64)
         let link = source.appending(path: "link")
         try fm.createSymbolicLink(at: link, withDestinationURL: data)
-        try mustFail("Symbolic link accepted") { _ = try inspect(.x64) }
+        try await reject("Symbolic link accepted")
         try fm.removeItem(at: link)
+        let packageTests = temp.appending(path: "Packages")
+        try fm.createDirectory(at: packageTests, withIntermediateDirectories: false)
+        try await checkPackages(in: packageTests, source: source, helper: helper)
         let local = SetupOptions(preferLocalAccount: true)
         let drivers = SetupOptions(excludeWindowsUpdateDrivers: true)
         let both = SetupOptions(preferLocalAccount: true, excludeWindowsUpdateDrivers: true)
@@ -227,54 +286,72 @@ struct Checks {
         let custom = Data("Custom setup".utf8)
         try custom.write(to: existing)
         for setup in options {
-            try mustFail("Replaced a custom answer file") { _ = try inspect(.x64, setup: setup) }
+            try await reject("Replaced a custom answer file", setup: setup)
         }
-        let preserved = try inspect(.x64).files.first { $0.relativePath.lowercased() == "autounattend.xml" }
+        try await reject("Packages replaced a custom answer file", packages: [fixture()])
+        let preserved = try await inspect(.x64).files.first { $0.relativePath.lowercased() == "autounattend.xml" }
         try check(preserved != nil && (try Data(contentsOf: preserved!.original)) == custom, "Lost custom setup")
         try fm.removeItem(at: existing)
 
-        func checkOptions(_ arch: Architecture, processor: String) throws {
-            let standard = try inspect(arch)
+        func checkOptions(_ arch: Architecture, processor: String) async throws {
+            let standard = try await inspect(arch)
             try check(!standard.files.contains { $0.relativePath.lowercased() == "autounattend.xml" },
                       "Default settings added an answer file")
-            for setup in options {
-                let installer = try inspect(arch, setup: setup)
-                let answers = installer.files.filter { $0.relativePath.lowercased() == "autounattend.xml" }
-                try check(answers.count == 1, "Expected one \(arch) answer file")
-                try validateAnswer(answers[0].original, processor: processor, setup: setup)
-                try fm.removeItem(at: answers[0].original)
+            for packages in [[], [fixture()]] {
+                for setup in packages.isEmpty ? options : options + [SetupOptions()] {
+                    let scratch = temp.appending(path: UUID().uuidString)
+                    try fm.createDirectory(at: scratch, withIntermediateDirectories: false)
+                    let installer = try await inspect(arch, setup: setup, packages: packages, scratch: scratch)
+                    let answers = installer.files.filter { $0.relativePath.lowercased() == "autounattend.xml" }
+                    try check(answers.count == 1, "Expected one \(arch) answer file")
+                    let manifest = packages.isEmpty ? nil : scratch.appending(path: "WinBoot.json")
+                    try validateAnswer(answers[0].original, processor: processor, setup: setup, manifest: manifest)
+                    try fm.removeItem(at: scratch)
+                }
             }
         }
         let x64Loader = source.appending(path: "efi/boot/bootx64.efi")
         let armLoader = source.appending(path: "efi/boot/bootaa64.efi")
         try fm.moveItem(at: x64Loader, to: armLoader)
-        try checkOptions(.arm64, processor: "arm64")
+        try await checkOptions(.arm64, processor: "arm64")
         let catalog = DriverPackage.catalog
         let armPackages = catalog.filter { $0.asset(for: .arm64) != nil }
         try check(armPackages.map(\.name) == ["UniGetUI"], "Unexpected Arm64 packages")
         if livePackages {
-            let arm = try inspect(.arm64)
-            let staged = try await arm.addingPackages(armPackages, in: temp, report: { _ in })
+            let staged = try await inspect(.arm64, packages: armPackages, scratch: temp, live: true)
             try staged.checkSources()
             try check(staged.files.contains { $0.relativePath.hasSuffix("/UniGetUI/UniGetUI.exe") },
                       "Missing Arm64 executable")
             print("PASS  Live Arm64 package download, verification and extraction")
         }
         try fm.moveItem(at: armLoader, to: x64Loader)
-        try checkOptions(.x64, processor: "amd64")
-        let base = try inspect(.x64, setup: both, limit: 1024 * 1024)
-        let installer = try await base.addingPackages(livePackages ? catalog : [], in: parts, report: { _ in })
+        try await checkOptions(.x64, processor: "amd64")
+        let installer = try await inspect(.x64, setup: both, packages: livePackages ? catalog : [fixture()],
+                                          live: livePackages, limit: 1024 * 1024)
         try check(!fm.fileExists(atPath: source.appending(path: "Autounattend.xml").path), "Changed the ISO source")
-        print("PASS  All x64 and Arm64 account and driver options, standard setup and custom answer file protection")
+        print("PASS  All x64 and Arm64 account, driver and package combinations and custom answer file protection")
         try check(installer.files.filter { $0.relativePath.hasSuffix(".swm") }.count > 1, "Image not split")
         try check(!installer.files.contains { $0.relativePath == "sources/install.wim" }, "Original WIM still being copied")
 
         func verifyCopy(_ target: URL) throws {
             try installer.checkSources()
             try installer.write(to: target, report: { _ in })
-            try validateAnswer(target.appending(path: "Autounattend.xml"), processor: "amd64", setup: both)
+            let desktop = target.appending(path: Installer.packageFolder)
+            let manifest = desktop.appending(path: "WinBoot.json")
+            try validateAnswer(target.appending(path: "Autounattend.xml"), processor: "amd64", setup: both, manifest: manifest)
+            let hashes = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifest))
+            try check(hashes.count == installer.files.filter { $0.relativePath.hasPrefix(Installer.packageFolder + "/") }.count - 1,
+                      "Incomplete package manifest")
+            for (path, expected) in hashes {
+                let hash = try Transfer.stream(desktop.appending(path: path)) { _ in }
+                try check(hash.map { String(format: "%02x", $0) }.joined() == expected, "Manifest mismatch for \(path)")
+            }
+            if let pwsh = ProcessInfo.processInfo.environment["WINBOOT_PWSH"] {
+                try SystemTool.run(URL(filePath: pwsh), ["-NoProfile", "-NonInteractive", "-File",
+                                                        "Tests/CheckSetup.ps1", target.path, temp.path])
+                print("PASS  PowerShell policy helper compilation, desktop copy, USB recovery and tamper rejection")
+            }
             if livePackages {
-                let desktop = target.appending(path: "sources/" + Installer.packageFolder)
                 for file in ["Dydus-0.6.1-portable.exe", "DriverBuddy.exe", "TinyNvidiaUpdateChecker.exe",
                              "UniGetUI/UniGetUI.exe", "UniGetUI/ForceUniGetUIPortable", "Read me.txt"] {
                     try check(fm.fileExists(atPath: desktop.appending(path: file).path), "Missing \(file)")
@@ -292,6 +369,15 @@ struct Checks {
             let target = temp.appending(path: "Target")
             try fm.createDirectory(at: target, withIntermediateDirectories: false)
             try verifyCopy(target)
+            // Pass the actual answer file and inert payload to the Windows
+            // runner. Never export a real download or the mock OS image.
+            if !livePackages, let path = ProcessInfo.processInfo.environment["WINBOOT_SETUP_FIXTURE"] {
+                let destination = URL(filePath: path, directoryHint: .isDirectory)
+                try fm.createDirectory(at: destination, withIntermediateDirectories: false)
+                for name in ["Autounattend.xml", "$OEM$"] {
+                    try fm.copyItem(at: target.appending(path: name), to: destination.appending(path: name))
+                }
+            }
             return
         }
 
@@ -336,9 +422,6 @@ struct Checks {
             try diskSafety()
             try links()
             try await download(in: root)
-            let packageTests = root.appending(path: "Packages")
-            try fm.createDirectory(at: packageTests, withIntermediateDirectories: false)
-            try await checkPackages(in: packageTests)
             let executable = URL(filePath: CommandLine.arguments[0]).deletingLastPathComponent()
             try await exerciseFiles(in: root, helper: executable.appending(path: "wimlib-imagex"),
                                     diskImage: CommandLine.arguments.contains("--disk-image"),

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6BF31298D36D1FD36EFF1A01 /* DriverPolicy.ps1 in Resources */ = {isa = PBXBuildFile; fileRef = 6BF31298D36D1FD36EFF1A02 /* DriverPolicy.ps1 */; };
+		6BF31298D36D1FD36EFF1A03 /* CopyPackages.ps1 in Resources */ = {isa = PBXBuildFile; fileRef = 6BF31298D36D1FD36EFF1A04 /* CopyPackages.ps1 */; };
 		9CBDD907C431AF6D6DF1BD31 /* Packages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471F9B5999874A4287082F44 /* Packages.swift */; };
 		37A0389AD93A1BAD5E09D081 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7017F614BF946B3F38D76E /* SettingsView.swift */; };
 		04D94322CFE2AF0A5DE7B36D /* Drive.png in Resources */ = {isa = PBXBuildFile; fileRef = 9F5FD94381BBB821DFA12BAC /* Drive.png */; };
@@ -29,6 +31,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		6BF31298D36D1FD36EFF1A02 /* DriverPolicy.ps1 */ = {isa = PBXFileReference; lastKnownFileType = text; path = DriverPolicy.ps1; sourceTree = "<group>"; };
+		6BF31298D36D1FD36EFF1A04 /* CopyPackages.ps1 */ = {isa = PBXFileReference; lastKnownFileType = text; path = CopyPackages.ps1; sourceTree = "<group>"; };
 		471F9B5999874A4287082F44 /* Packages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Packages.swift; sourceTree = "<group>"; };
 		1B7017F614BF946B3F38D76E /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		07FB1E3CD9DD74855C506A2C /* Wizard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Wizard.swift; sourceTree = "<group>"; };
@@ -152,6 +156,8 @@
 		BDC9628DA667EFAF46E1DA84 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				6BF31298D36D1FD36EFF1A02 /* DriverPolicy.ps1 */,
+				6BF31298D36D1FD36EFF1A04 /* CopyPackages.ps1 */,
 				B0658D886E2DF41925FF352B /* AppIcon.icon */,
 				9F5FD94381BBB821DFA12BAC /* Drive.png */,
 				880F7C2A6FB17D09687E50FA /* Artwork.md */,
@@ -241,6 +247,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6BF31298D36D1FD36EFF1A01 /* DriverPolicy.ps1 in Resources */,
+				6BF31298D36D1FD36EFF1A03 /* CopyPackages.ps1 in Resources */,
 				24AE915953717CC2DA6809A5 /* AppIcon.icon in Resources */,
 				04D94322CFE2AF0A5DE7B36D /* Drive.png in Resources */,
 				815DD7892914D0062D49A4D2 /* wimlib-1.14.5.tar.gz in Resources */,
@@ -426,7 +434,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -435,7 +443,7 @@
 				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -450,7 +458,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -459,7 +467,7 @@
 				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

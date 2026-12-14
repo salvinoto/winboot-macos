@@ -67,15 +67,8 @@ actor InstallJob {
         guard let helper = Bundle.main.url(forAuxiliaryExecutable: "wimlib-imagex") else {
             throw WinBootError("The Windows image tool is missing from this copy of WinBoot.")
         }
-        let base = try Installer.inspect(at: root, scratch: workspace, helper: helper, expected: expected,
-                                         setup: setup, report: report)
-        let result: Installer
-        do {
-            result = try await base.addingPackages(packages, in: workspace, report: report)
-        } catch {
-            try Task.checkCancellation()
-            throw PackageError(detail: error.localizedDescription)
-        }
+        let result = try await Installer.inspect(at: root, scratch: workspace, helper: helper, expected: expected,
+                                                 setup: setup, packages: packages, report: report)
         try Task.checkCancellation()
         installer = result
         return InstallerSummary(architecture: result.architecture, requiredSpace: result.requiredSpace,

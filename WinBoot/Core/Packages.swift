@@ -63,32 +63,19 @@ struct DriverPackage: Identifiable, Hashable, Sendable {
 }
 
 extension Installer {
-    /// Setup copies $1 to the Windows volume. New profiles inherit their own
-    /// writable desktop folder, including UniGetUI's portable settings.
-    static let packageFolder = "$OEM$/$1/Users/Default/Desktop/WinBoot Packages"
+    /// The configuration set lives beside Autounattend.xml. $1 maps to the
+    /// Windows drive, independent of the user's name or desktop location.
+    static let packageFolder = "$OEM$/$1/WinBoot Packages"
 
-    func addingPackages(_ packages: [DriverPackage], in scratch: URL,
-                        configuration: URLSessionConfiguration = .ephemeral,
-                        report: @escaping Reporter) async throws -> Installer {
-        guard !packages.isEmpty else { return self }
+    static func preparePackages(_ packages: [DriverPackage], architecture: Architecture, in scratch: URL,
+                                configuration: URLSessionConfiguration, report: @escaping Reporter) async throws
+        -> (files: [InstallFile], manifestHash: String) {
+        let folder = packageFolder
         let assets = try packages.map { package in
             guard let asset = package.asset(for: architecture) else {
                 throw WinBootError("\(package.name) requires x64 Windows. Deselect it in Settings → Packages or choose an x64 ISO.")
             }
             return asset
-        }
-        let boot = files.first { $0.relativePath.lowercased() == "sources/boot.wim" }
-        let sources = boot?.relativePath.split(separator: "/").first
-        let folder = "\(sources ?? "sources")/\(Self.packageFolder)"
-        let key = folder.lowercased()
-        for file in files {
-            let path = file.relativePath.lowercased()
-            if Architecture.allCases.contains(where: { $0 != architecture && path == "efi/boot/" + $0.loader }) {
-                throw WinBootError("This ISO has multiple PC architectures. Choose a single-architecture ISO or deselect the packages.")
-            }
-            guard path != key, !path.hasPrefix(key + "/"), !key.hasPrefix(path + "/") else {
-                throw WinBootError("This ISO already uses the WinBoot Packages folder. Deselect the packages or choose a standard Windows ISO.")
-            }
         }
         try Transfer.checkSpace(at: scratch, required: assets.reduce(0) { $0 + $1.bytes + $1.expandedBytes })
         var additions = [InstallFile]()
@@ -126,13 +113,30 @@ extension Installer {
         try data.write(to: readme, options: .withoutOverwriting)
         additions.append(InstallFile(original: readme, relativePath: "\(folder)/\(readme.lastPathComponent)",
                                      size: Int64(data.count), verifiedHash: SHA256.hash(data: data)))
-        return Installer(files: files + additions, architecture: architecture)
+
+        // Bind the first-logon copy to this selection, including every file
+        // inside the verified portable ZIP and its zero-length marker.
+        var hashes = [String: String]()
+        for file in additions {
+            let path = String(file.relativePath.dropFirst(folder.count + 1))
+            guard let digest = file.verifiedHash, hashes[path] == nil else {
+                throw WinBootError("Invalid package file \(path).")
+            }
+            hashes[path] = digest.map { String(format: "%02x", $0) }.joined()
+        }
+        let manifest = try JSONSerialization.data(withJSONObject: hashes, options: [.sortedKeys])
+        let file = scratch.appending(path: "WinBoot.json")
+        try manifest.write(to: file, options: .withoutOverwriting)
+        let hash = SHA256.hash(data: manifest)
+        additions.append(InstallFile(original: file, relativePath: "\(folder)/\(file.lastPathComponent)",
+                                     size: Int64(manifest.count), verifiedHash: hash))
+        return (additions, hash.map { String(format: "%02x", $0) }.joined())
     }
 
     /// Only reached after verifying the entire pinned ZIP. Keep zero-byte
     /// files, in particular ForceUniGetUIPortable, and reject links.
-    private func unpackUniGetUI(_ archive: URL, into directory: URL, prefix: String,
-                                expectedSize: Int64) throws -> [InstallFile] {
+    private static func unpackUniGetUI(_ archive: URL, into directory: URL, prefix: String,
+                                       expectedSize: Int64) throws -> [InstallFile] {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         try SystemTool.run(URL(filePath: "/usr/bin/tar"), ["-xkf", archive.path, "-C", directory.path], cancellable: true)
         let entries = try Self.scanFiles(at: directory, source: "the UniGetUI package").files
