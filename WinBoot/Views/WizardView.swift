@@ -34,9 +34,39 @@ struct WizardView: View {
         }
         .frame(width: 614, height: 622)
         .background { Backdrop() }
+        .overlay(alignment: .topTrailing) {
+            if wizard.screen == .setup {
+                Button { wizard.showSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17, weight: .medium))
+                        .frame(width: 24, height: 24)
+                }
+                .buttonBorderShape(.circle)
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .overlay(alignment: .topTrailing) {
+                    if !wizard.packages.isEmpty {
+                        Text("\(wizard.packages.count)")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: 17, height: 17)
+                            .background(.blue, in: .circle)
+                            .offset(x: 4, y: -3)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel("Settings")
+                .accessibilityValue(wizard.packages.count == 1 ? "1 package selected" : "\(wizard.packages.count) packages selected")
+                .help("Settings and optional Windows packages (⌘,)")
+                .padding(.trailing, 24)
+                .padding(.top, 6)
+            }
+        }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: wizard.screen)
         .task(id: wizard.screen) { await wizard.watchDrives() }
         .sheet(isPresented: $wizard.showHelp) { HelpView(architecture: wizard.architecture) }
+        .sheet(isPresented: $wizard.showSettings) { SettingsView(wizard: wizard) }
         .alert(item: $wizard.problem) { issue in
             if issue.offerISO {
                 return Alert(title: Text(issue.title), message: Text(issue.detail + "\n\nYou can also download an ISO from Microsoft and choose it as the source."),
@@ -100,6 +130,14 @@ struct WizardView: View {
                     DetailRow(icon: "arrow.triangle.2.circlepath", title: "Driver updates") {
                         Text(summary.setup.excludeWindowsUpdateDrivers ? "Exclude from quality updates" : "Installer default")
                     }
+                    if !summary.packages.isEmpty {
+                        GroupDivider()
+                        DetailRow(icon: "shippingbox", title: "Packages") {
+                            Text(summary.packages.map(\.name).joined(separator: ", "))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
                 }
             }
         case .preparing, .writing:
@@ -138,7 +176,10 @@ struct WizardView: View {
                     GroupDivider()
                     instruction(4, "Create your local account before going online.")
                 }
-                if setup.excludeWindowsUpdateDrivers {
+                if wizard.summary?.packages.isEmpty == false {
+                    GroupDivider()
+                    instruction(setup.preferLocalAccount ? 5 : 4, "Open WinBoot Packages on the Windows desktop.")
+                } else if setup.excludeWindowsUpdateDrivers {
                     GroupDivider()
                     instruction(setup.preferLocalAccount ? 5 : 4, "Install your preferred drivers after Windows Setup.")
                 }
@@ -184,7 +225,8 @@ struct WizardView: View {
                         .buttonStyle(.glassProminent)
                         .tint(.red)
                 } else {
-                    primary(wizard.summary != nil || wizard.iso != nil ? "Continue" : "Download", action: wizard.advance)
+                    let download = wizard.summary == nil && (wizard.iso == nil || !wizard.packages.isEmpty)
+                    primary(download ? "Download" : "Continue", action: wizard.advance)
                         .disabled(wizard.selected.map(wizard.fits) != true)
                 }
             case .preparing:

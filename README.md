@@ -6,15 +6,17 @@
   <a href="https://github.com/salvinoto/winboot-macos/releases/latest/download/WinBoot.dmg"><img src="Docs/download.svg" width="238" alt="Download WinBoot for Mac (.dmg)"></a>
 </p>
 <p align="center">
-  macOS 26 or later · Apple silicon and Intel · <a href="https://github.com/salvinoto/winboot-macos/releases/latest">Release notes</a>
+  macOS 26 or later · Apple silicon and Intel · <a href="https://github.com/salvinoto/winboot-macos/releases/latest">Release notes</a> · <a href="https://salvinoto.github.io/winboot-macos/">Website</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Docs/WinBoot-dark.png">
-    <img src="Docs/WinBoot-light.png" width="546" alt="WinBoot setup with “Do not include drivers with Windows Updates” on and “Prefer a local account” off">
+    <img src="Docs/WinBoot-light.png" width="546" alt="WinBoot setup showing the Settings gear with two packages selected and drivers excluded from Windows quality updates">
   </picture>
 </p>
+
+**New in WinBoot 1.3** · Choose [optional driver tools](#optional-driver-tools) to have them ready on the Windows desktop after setup.
 
 ## Install WinBoot
 
@@ -30,13 +32,38 @@ You’ll need a **16 GB or larger USB flash drive** and about **20 GB of free sp
 > **Back up your USB drive first.** WinBoot erases the entire drive, including every partition.
 
 1. **Choose Windows.** Keep **Latest from Microsoft** or select **Source → Choose ISO File**. For downloads, pick your language and the processor of the destination PC. Most PCs use **Intel or AMD (x64)**, even if your Mac has an Apple chip.
-2. **Select your USB drive.** Click **Continue**, choose the drive, then click **Download** or **Continue**. You’ll get a chance to review before anything is erased.
-3. **Create the installer.** Check the drive name and size, then click **Erase and Create** and confirm. Wait for **Your USB is ready** before unplugging it. Eject it in Finder if prompted.
-4. **Start your PC from the USB.** Connect the drive, open the PC’s boot menu during startup and choose the **UEFI** USB entry. Follow Windows Setup.
+2. **Choose any extras.** To include driver tools, click the gear in the upper-right corner, open **Packages**, select the apps you want and click **Done**.
+3. **Select your USB drive.** Click **Continue**, choose the drive, then click **Download** or **Continue**. You’ll get a chance to review before anything is erased.
+4. **Create the installer.** Check the drive name, size and selected packages, then click **Erase and Create** and confirm. Wait for **Your USB is ready** before unplugging it. Eject it in Finder if prompted.
+5. **Start your PC from the USB.** Connect the drive, open the PC’s boot menu during startup and choose the **UEFI** USB entry. Follow Windows Setup.
 
 **Want a local account?** Turn on **Prefer a local account** on the first screen and keep the PC offline until you’ve created your account. Some Windows versions still require Microsoft sign-in. WinBoot saves no passwords on the USB.
 
 **Prefer to install drivers yourself?** Turn on **Do not include drivers with Windows Updates** on the first screen. It’s off by default and works with either account choice. On [supported editions](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#excludewudriversinqualityupdate) such as Windows 11 Pro, Windows Update skips driver packages in routine quality updates. Windows Home may ignore this policy. Windows Setup, feature upgrades and [some security or critical updates](https://learn.microsoft.com/en-us/windows/deployment/update/waas-configure-wufb#exclude-drivers-from-quality-updates) can still install drivers.
+
+## Optional driver tools
+
+On the first screen, open **Settings → Packages** with the gear or **⌘,**. All packages are off by default. Going back preserves your choices. **Start Over** clears them.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/images/packages-dark.webp">
+    <img src="Docs/images/packages-light.webp" width="546" alt="The Packages tab with DYDUŚ and UniGetUI selected, version links and warnings for unsigned tools">
+  </picture>
+</p>
+
+WinBoot downloads the selected releases to your Mac during preparation, even with a local ISO. It checks the download sizes and SHA-256 hashes before asking to erase the USB. After a clean Windows installation, open **WinBoot Packages** on the Windows desktop. The folder includes the portable apps and a **Read me.txt** with instructions. You decide when to run a tool and which drivers to install.
+
+| Tool | PC processor | What to know |
+|---|---|---|
+| [DYDUŚ 0.6.1](https://github.com/xNexon501/dydus/releases/tag/v0.6.1) | x64 | Unsigned. Checks Microsoft and hardware vendors. Requires administrator privileges. On some AMD systems, [scanning can run an unpacker as SYSTEM](https://github.com/xNexon501/dydus/blob/v0.6.1/src/Dydus.Engine/AmdChipset.cs#L271-L299). |
+| [UniGetUI 2027.1.0](https://github.com/Devolutions/UniGetUI/releases/tag/v2027.1.0) | x64, Arm64 | Open `UniGetUI\UniGetUI.exe` and enable **Settings → Extensions → Drivers**. Review preselected [Windows Update drivers](https://devolutions.net/unigetui/release-notes/) individually. |
+| [Driver Buddy 1.2.0](https://github.com/Appixo/driver-buddy/releases/tag/v1.2.0) | x64 | Unsigned. Checks Microsoft and NVIDIA. Requires a restore point to install drivers. |
+| [TinyNvidiaUpdateChecker 1.30.0](https://github.com/HawaiiBeach/TinyNvidiaUpdateChecker/releases/tag/v1.30.0) | x64 | Unsigned. NVIDIA graphics only. Requires [.NET Desktop Runtime 10 x64](https://github.com/HawaiiBeach/TinyNvidiaUpdateChecker/blob/v1.30.0/README.md#dependencies). Check the NVIDIA driver’s signature before installing. |
+
+Only run tools you trust. A matching hash confirms the file matches the pinned release. It cannot guarantee the program or any drivers it downloads are safe. These tools run in Windows after setup and need internet access to find updates. They won’t supply missing network or storage drivers during Setup.
+
+If the desktop folder is missing, copy the entire `sources\$OEM$\$1\Users\Default\Desktop\WinBoot Packages` folder from the USB to your Windows desktop. WinBoot uses the [Windows Setup $OEM$ folder layout](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/wsim/distribution-shares-and-configuration-sets-overview) to include these files in the default profile. New accounts can inherit a copy. Selecting packages alone adds no answer file, startup commands or driver policy.
 
 ## Common questions
 
@@ -93,11 +120,11 @@ xcodebuild -project WinBoot.xcodeproj -scheme WinBoot -configuration Release \
 open .build/Xcode/Build/Products/Release/WinBoot.app
 ```
 
-The default checks simulate downloads, test drive selection, verify all combinations of the account and driver options on x64 and Arm64, and split a small WIM. The optional checks attach temporary UDF and FAT32 images and request Microsoft ISO links and headers. They never format a physical drive. Booting a physical PC remains unverified.
+The default checks simulate downloads, test package validation and drive selection, verify all combinations of the account and driver options on x64 and Arm64, and split a small WIM. The optional checks attach temporary UDF and FAT32 images (`--disk-image`), request Microsoft ISO links and headers (`--live`), and verify real package downloads for both architectures (`--live-packages`). They never format a physical drive or execute the downloaded apps. Booting a physical PC remains unverified.
 
 ```sh
 Scripts/check.sh
-Scripts/check.sh --disk-image --live
+Scripts/check.sh --disk-image --live --live-packages
 ```
 
 To package the Release build with Python 3 and dmgbuild, run these commands from the repository root. The default build uses ad hoc signing.

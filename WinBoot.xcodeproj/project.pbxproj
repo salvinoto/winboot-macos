@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9CBDD907C431AF6D6DF1BD31 /* Packages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471F9B5999874A4287082F44 /* Packages.swift */; };
+		37A0389AD93A1BAD5E09D081 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7017F614BF946B3F38D76E /* SettingsView.swift */; };
 		04D94322CFE2AF0A5DE7B36D /* Drive.png in Resources */ = {isa = PBXBuildFile; fileRef = 9F5FD94381BBB821DFA12BAC /* Drive.png */; };
 		0D79670FD9188276E0F7CAC8 /* GPLv3.txt in Resources */ = {isa = PBXBuildFile; fileRef = A0E4307F5971ED16E05D192A /* GPLv3.txt */; };
 		0E762EBBD4E55709D0A1ACC4 /* Wizard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FB1E3CD9DD74855C506A2C /* Wizard.swift */; };
@@ -27,6 +29,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		471F9B5999874A4287082F44 /* Packages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Packages.swift; sourceTree = "<group>"; };
+		1B7017F614BF946B3F38D76E /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		07FB1E3CD9DD74855C506A2C /* Wizard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Wizard.swift; sourceTree = "<group>"; };
 		15B9857FB2F0AE39F9768761 /* Options.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Options.swift; sourceTree = "<group>"; };
 		1A6BE7EE91AFA131C56D1893 /* InstallJob.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InstallJob.swift; sourceTree = "<group>"; };
@@ -86,6 +90,7 @@
 			children = (
 				3BEF21665C822666D6266941 /* Artwork.swift */,
 				15B9857FB2F0AE39F9768761 /* Options.swift */,
+				1B7017F614BF946B3F38D76E /* SettingsView.swift */,
 				624E8AFFD9E9719E5F05678F /* WizardView.swift */,
 			);
 			name = Views;
@@ -161,6 +166,7 @@
 				1A6BE7EE91AFA131C56D1893 /* InstallJob.swift */,
 				AAEFD507F3DE3447B4122ACB /* Installer.swift */,
 				D5F404F4800E9C310EC26C40 /* Microsoft.swift */,
+				471F9B5999874A4287082F44 /* Packages.swift */,
 				2C3AD66DEBA7498EC4F31DB2 /* SystemTool.swift */,
 				D68FD2D196DB751A28C0B3C0 /* Transfer.swift */,
 				F503242201888BB3264AFED4 /* USBDrive.swift */,
@@ -280,11 +286,13 @@
 				BE787D632AFB418E71C747EF /* InstallJob.swift in Sources */,
 				9CED3BC3EE8AA65285F8468E /* Installer.swift in Sources */,
 				1809F95255DCEA1DD4747122 /* Microsoft.swift in Sources */,
+				9CBDD907C431AF6D6DF1BD31 /* Packages.swift in Sources */,
 				66D6662B37A9FA3ADC2F1FEF /* SystemTool.swift in Sources */,
 				28C3BA5246B91B5638387885 /* Transfer.swift in Sources */,
 				B67EDF1A435B485EDB247AC2 /* USBDrive.swift in Sources */,
 				B35AF6D44E89F5C5EA598AE4 /* Artwork.swift in Sources */,
 				7FB31E6AD90F6B7004AA2141 /* Options.swift in Sources */,
+				37A0389AD93A1BAD5E09D081 /* SettingsView.swift in Sources */,
 				1A89C3658CD8D7CF6F07E3BC /* WizardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -418,7 +426,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -427,7 +435,7 @@
 				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -442,7 +450,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -451,7 +459,7 @@
 				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "WinBoot needs access to copy and verify Windows Setup on the USB drive you select.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.salvinoto.WinBoot;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

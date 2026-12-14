@@ -16,9 +16,15 @@ struct WinBootApp: App {
         .defaultPosition(.center)
         .commands {
             CommandGroup(replacing: .newItem) { }
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { delegate.wizard.showSettings = true }
+                    .keyboardShortcut(",", modifiers: .command)
+                    .disabled(delegate.wizard.screen != .setup || delegate.wizard.showHelp || delegate.wizard.showSettings)
+            }
             CommandGroup(replacing: .help) {
                 Button("WinBoot Help") { delegate.wizard.showHelp = true }
                     .keyboardShortcut("?", modifiers: .command)
+                    .disabled(delegate.wizard.showSettings)
             }
         }
     }
